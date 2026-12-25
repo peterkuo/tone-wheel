@@ -1,0 +1,4492 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#eceae4">
+  <meta name="description" content="Tone Wheel — a precision metal flywheel audio frequency tuner for room sweeps, headphone balance, speaker water eject, and tuning forks.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Tone Wheel">
+  <meta property="og:description" content="Precision metal flywheel audio frequency tuner for room sweeps, headphone balance, speaker water eject, and tuning forks.">
+  <title>Tone Wheel</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #eceae4;
+  --surface: #f7f5f0;
+  --panel: #e2dfd7;
+  --ink: #222624;
+  --muted: #58605b;
+  --accent: #a63d25;
+  --accent-soft: #a63d251a;
+  --line: #d2cec4;
+  --line-strong: #b9b4a8;
+  --ok: #2e5d47;
+  --warn: #a63d25;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(18px, 3.8svh, 46px); }
+}
+
+@media (max-height: 500px) {
+  :root { --top-gap: 16px; }
+}
+
+@media (min-width: 860px) {
+  :root { --top-gap: clamp(24px, 4svh, 48px); }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background:
+    linear-gradient(180deg, #f2f0eb 0%, var(--bg) 38%, #e4e1d9 100%);
+}
+
+body {
+  padding:
+    calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(14px, env(safe-area-inset-right, 0px))
+    max(16px, env(safe-area-inset-bottom, 0px))
+    max(14px, env(safe-area-inset-left, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  overflow-x: clip;
+}
+
+.error-bar {
+  position: fixed;
+  inset-block-start: calc(env(safe-area-inset-top, 0px) + 8px);
+  inset-inline: 12px;
+  max-width: 44rem;
+  margin-inline: auto;
+  z-index: 40;
+  background: #3d1d17;
+  color: #fff6f2;
+  padding: 10px 14px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 8px 24px #0003;
+}
+.error-bar[hidden] { display: none; }
+.error-bar button {
+  background: #fff6f2;
+  color: #3d1d17;
+  min-height: 40px;
+  padding: 6px 12px;
+  white-space: nowrap;
+}
+
+.chassis {
+  width: min(100%, 60rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.5vh, 18px);
+}
+
+/* Top bar */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: nowrap;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.title-group {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-group strong {
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.version-wrap {
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  white-space: nowrap;
+  user-select: text;
+}
+.author-tag {
+  color: #6b716c;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 90ms ease;
+}
+
+button:active {
+  transform: translateY(1px);
+  filter: brightness(0.95);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: 10.5rem;
+  white-space: nowrap;
+  font-size: 0.92rem;
+  padding-inline: 10px;
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+#help {
+  font-weight: 650;
+  font-size: 1.05rem;
+  padding: 0;
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+/* Main workspace layout: stacked mobile-first, side-by-side desktop */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(10px, 1.6vh, 22px);
+  align-items: start;
+}
+
+@media (min-width: 860px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: 28px;
+    align-items: stretch;
+  }
+}
+
+/* Readout & Control panel */
+.readout-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  height: 100%;
+}
+
+.meter-window {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  padding: 10px 12px 8px;
+  box-shadow:
+    inset 0 1px 0 #ffffffcc,
+    inset 0 -2px 6px #0000000a,
+    0 2px 10px #0000000a;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.meter-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  min-width: 5.5rem;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #a3a098;
+  transition: background-color 180ms ease;
+}
+
+.status-badge[data-state="playing"] { color: var(--ok); }
+.status-badge[data-state="playing"] .status-dot { background: var(--ok); box-shadow: 0 0 0 3px #2e5d4724; }
+.status-badge[data-state="draining"] { color: var(--accent); }
+.status-badge[data-state="draining"] .status-dot { background: var(--accent); box-shadow: 0 0 0 3px #a63d2524; }
+.status-badge[data-state="error"] { color: var(--warn); }
+.status-badge[data-state="error"] .status-dot { background: var(--warn); }
+
+.band-tag {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-inline-end: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.meter-tabs {
+  display: inline-flex;
+  background: var(--bg);
+  padding: 2px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  gap: 2px;
+}
+
+.mini-tab {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.mini-tab[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+  box-shadow: 0 1px 2px #00000012;
+}
+
+.freq-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  padding-block: 4px 2px;
+}
+
+.freq-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: clamp(2.1rem, 9.6vw, 3.6rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  min-width: 5.8ch;
+  text-align: center;
+  color: var(--ink);
+  user-select: text;
+}
+
+.freq-unit {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--muted);
+  min-width: 2ch;
+}
+
+.nudge-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1.3rem;
+  font-weight: 500;
+  line-height: 1;
+  align-self: center;
+  border-radius: 50%;
+  background: var(--bg);
+  border-color: var(--line);
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 1.4rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.note-readout {
+  min-width: 9ch;
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.eject-timer {
+  color: var(--accent);
+  font-weight: 650;
+}
+.eject-timer[hidden] { display: none; }
+
+.canvas-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.scope-canvas, .scale-canvas {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  background: #efede7;
+  border: 1px solid #dedad0;
+}
+
+.scope-canvas { height: 42px; }
+.scope-canvas.is-off { opacity: 0.35; }
+.scale-canvas { height: 36px; }
+
+@media (min-width: 860px) {
+  .scope-canvas { height: 64px; }
+  .scale-canvas { height: 46px; }
+}
+
+/* Mode selector strip */
+.mode-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mode-btn {
+  padding: 10px 6px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+
+.mode-btn[aria-pressed="true"] {
+  background: var(--ink);
+  color: #f8f7f3;
+  border-color: var(--ink);
+}
+
+/* Context controls below mode strip */
+.context-deck {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 8px 10px;
+  min-height: 98px;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+}
+
+.context-panel {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.context-panel[hidden] { display: none; }
+
+.quick-bands, .pan-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fork-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.chip-btn {
+  flex: 1 1 auto;
+  min-width: 58px;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.chip-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.secondary-btn {
+  min-height: 44px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+}
+.secondary-btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.eject-hint {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.eject-progress-wrap {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--panel);
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.eject-bar {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  transition: width 120ms linear;
+}
+
+/* Flywheel dial panel */
+.dial-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+}
+
+.dial-frame {
+  position: relative;
+  width: clamp(190px, 50vw, 224px);
+  height: clamp(190px, 50vw, 224px);
+  display: grid;
+  place-items: center;
+  margin-inline: auto;
+}
+
+@media (min-width: 860px) {
+  .dial-panel { gap: 12px; }
+  .dial-frame {
+    width: 286px;
+    height: 286px;
+  }
+}
+
+.dial-bezel {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.dial-ticks, .eject-ring {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.eject-ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: rotate(-90deg);
+}
+.eject-ring[hidden] { display: none; }
+
+.eject-ring-track {
+  fill: none;
+  stroke: #d2cec4;
+  stroke-width: 4;
+}
+
+.eject-ring-arc {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 835.66;
+  stroke-dashoffset: 835.66;
+  transition: stroke-dashoffset 120ms linear;
+}
+
+/* Physical brushed aluminum flywheel */
+.flywheel {
+  position: relative;
+  width: 78%;
+  height: 78%;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 50% 35%, #555956 0%, #2d312e 100%);
+  box-shadow:
+    0 14px 28px #1f221f2e,
+    0 4px 8px #1f221f22,
+    inset 0 2px 3px #ffffff38,
+    inset 0 -3px 6px #00000066;
+}
+
+.flywheel:active,
+.flywheel.is-dragging {
+  cursor: grabbing;
+}
+
+.flywheel-rotor {
+  position: relative;
+  width: 89%;
+  height: 89%;
+  border-radius: 50%;
+  transform: rotate(0deg);
+  will-change: transform;
+  background:
+    repeating-radial-gradient(
+      circle at 50% 50%,
+      #00000000 0px,
+      #00000000 2px,
+      #0000000a 2.5px,
+      #ffffff12 3.2px
+    ),
+    conic-gradient(
+      from 18deg,
+      #cfcdc7 0deg,
+      #eceae5 48deg,
+      #b7b5af 108deg,
+      #e6e4de 168deg,
+      #bcbab4 225deg,
+      #f2f0ec 286deg,
+      #cfcdc7 360deg
+    );
+  box-shadow:
+    inset 0 1px 1.5px #ffffffd9,
+    inset 0 -2px 4px #4f524f55,
+    0 1px 2px #0000004d;
+  border: 1px solid #96938c;
+}
+
+.rotor-ring {
+  position: absolute;
+  inset: 24%;
+  border-radius: 50%;
+  border: 1px solid #75777344;
+  box-shadow:
+    inset 0 1px 2px #ffffffaa,
+    0 1px 1px #00000018;
+  pointer-events: none;
+}
+
+.rotor-dimple {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 38% 36%, #d95a3d 0%, var(--accent) 58%, #6e2414 100%);
+  box-shadow:
+    inset 0 1.5px 2.5px #00000055,
+    0 1px 0 #ffffffbb;
+  pointer-events: none;
+}
+
+.dial-hint {
+  margin: -4px 0 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Transport & volume guardrail */
+.transport {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.play-btn {
+  width: 100%;
+  min-height: 50px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #f8f7f3;
+  border-color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 1rem;
+  font-weight: 650;
+  box-shadow: 0 3px 10px #1f221f1c;
+}
+
+.play-btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.play-icon rect[hidden],
+.play-icon polygon[hidden] {
+  display: none;
+}
+
+.volume-block {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.volume-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+.volume-head label {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.volume-warn {
+  font-size: 0.76rem;
+  color: var(--muted);
+  margin-inline-end: auto;
+  overflow-wrap: anywhere;
+}
+
+.volume-warn.is-high {
+  color: var(--warn);
+  font-weight: 650;
+}
+
+.volume-pct {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  min-width: 4ch;
+  text-align: right;
+}
+
+.volume-track-wrap input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.volume-track-wrap input[type="range"]::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #b6b2a8 0%, #b6b2a8 70%, #d99b8d 70%, #a63d25 100%);
+}
+
+.volume-track-wrap input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px 5px #0000002e;
+}
+
+.volume-track-wrap input[type="range"]::-moz-range-track {
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #b6b2a8 0%, #b6b2a8 70%, #d99b8d 70%, #a63d25 100%);
+}
+
+.volume-track-wrap input[type="range"]::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px 5px #0000002e;
+}
+
+/* Non-shifting toast */
+.toast {
+  position: fixed;
+  inset-block-end: max(18px, env(safe-area-inset-bottom, 0px));
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: #f8f7f3;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  box-shadow: 0 8px 24px #0000002c;
+  pointer-events: none;
+  z-index: 60;
+  max-width: min(92vw, 24rem);
+  text-align: center;
+}
+.toast[hidden] { display: none; }
+
+/* Help & Settings Dialog */
+dialog {
+  color: var(--ink);
+  width: min(94vw, 30rem);
+  max-height: 88dvh;
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 18px 20px 20px;
+  box-shadow: 0 18px 48px #00000033;
+}
+
+dialog::backdrop {
+  background: #1c1e1c55;
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+dialog h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+dialog h3 {
+  margin: 1rem 0 0.45rem;
+  font-size: 0.96rem;
+}
+
+dialog p {
+  margin: 0.35rem 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+#close {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.share-box, .prefs-box, .guide-box, .install-box {
+  padding-block: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.section-label {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 0 0 6px;
+}
+
+.share-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.share-row code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.86rem;
+  background: var(--bg);
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  user-select: text;
+}
+
+.primary-chip {
+  background: var(--ink);
+  color: #f8f7f3;
+  border-color: var(--ink);
+  font-weight: 600;
+  font-size: 0.88rem;
+  padding: 8px 14px;
+}
+
+.share-fallback {
+  margin-top: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  background: #fff;
+  color: var(--ink);
+}
+
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.pref-row input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+
+.pref-row select {
+  min-height: 40px;
+  max-width: 55%;
+  font-size: 0.9rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.full-btn {
+  width: 100%;
+  margin-top: 8px;
+}
+
+#update[hidden] { display: none; }
+#update {
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.9rem;
+}
+
+#offline {
+  display: block;
+  margin-top: 0.8rem;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 600;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  overflow-wrap: anywhere;
+}
+
+#versions {
+  margin-block: 0.9rem;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.9rem; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.84rem; color: var(--muted); }
+#pastVersions a, #allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: inherit;
+  background: var(--panel);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 12px;
+  min-width: 48px;
+  min-height: 44px;
+  text-align: center;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; }
+#allVersions { width: 100%; margin-top: 4px; }
+#versions [hidden] { display: none; }
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  font-size: 0.88rem;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+footer a {
+  color: var(--accent);
+  text-decoration: none;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+}
+footer a:hover { text-decoration: underline; }
+
+.other-apps {
+  font-weight: 600;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.78rem;
+  background: var(--bg);
+  padding: 10px;
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* RTL adjustments */
+[dir="rtl"] .freq-value { text-align: left; }
+[dir="rtl"] .volume-pct { text-align: left; }
+[dir="rtl"] .band-tag { margin-inline-end: auto; margin-inline-start: 0; }
+[dir="rtl"] .toast {
+  inset-inline-start: 50%;
+  transform: translateX(50%);
+}
+</style>
+</head>
+<body>
+  <div id="errorBar" class="error-bar" role="alert" hidden>
+    <span data-text="errorBanner">Something went wrong. Reset settings or reload to recover.</span>
+    <button id="errorReset" type="button" data-text="errorReset">Reset &amp; reload</button>
+  </div>
+  <main class="chassis">
+    <header class="topbar">
+      <div class="title-group">
+        <strong id="appName" data-text="appTitle">Tone Wheel</strong>
+        <span id="versionWrap" class="version-wrap" dir="ltr"><span id="version">v001 · Beta</span> <span class="author-tag">by TaiOne</span></span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <section class="readout-panel" aria-label="Frequency readout">
+        <div class="meter-window">
+          <div class="meter-top">
+            <span id="statusBadge" class="status-badge" data-state="idle">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="statusText" data-text="statusIdle">Standby</span>
+            </span>
+            <span id="bandTag" class="band-tag" dir="ltr">A4</span>
+            <div class="meter-tabs" role="group" data-aria="meterLabel" aria-label="Display trace">
+              <button id="meterWave" type="button" class="mini-tab" aria-pressed="true" data-text="meterWave">Wave</button>
+              <button id="meterSpec" type="button" class="mini-tab" aria-pressed="false" data-text="meterSpec">Spec</button>
+              <button id="meterOff" type="button" class="mini-tab" aria-pressed="false" data-text="meterOff">Off</button>
+            </div>
+          </div>
+
+          <div class="freq-row" dir="ltr">
+            <button id="fineDown" type="button" class="nudge-btn" aria-label="Lower frequency">−</button>
+            <output id="freqValue" class="freq-value" aria-live="polite">440.0</output>
+            <span class="freq-unit">Hz</span>
+            <button id="fineUp" type="button" class="nudge-btn" aria-label="Raise frequency">+</button>
+          </div>
+
+          <div class="meta-row" dir="ltr">
+            <span id="noteReadout" class="note-readout">A4 ±0¢</span>
+            <span id="ejectTimer" class="eject-timer" hidden>30s</span>
+          </div>
+
+          <div class="canvas-stack">
+            <canvas id="scopeCanvas" class="scope-canvas" width="520" height="64" aria-hidden="true"></canvas>
+            <canvas id="scaleCanvas" class="scale-canvas" width="520" height="44" aria-hidden="true"></canvas>
+          </div>
+        </div>
+
+        <nav class="mode-strip" role="group" data-aria="modeLabel" aria-label="Scenario">
+          <button id="modeSweep" type="button" class="mode-btn" data-mode="sweep" aria-pressed="true" data-text="modeSweep">Sweep</button>
+          <button id="modeBalance" type="button" class="mode-btn" data-mode="balance" aria-pressed="false" data-text="modeBalance">L / R</button>
+          <button id="modeEject" type="button" class="mode-btn" data-mode="eject" aria-pressed="false" data-text="modeEject">Drain</button>
+          <button id="modeFork" type="button" class="mode-btn" data-mode="fork" aria-pressed="false" data-text="modeFork">Fork</button>
+        </nav>
+
+        <div class="context-deck">
+          <div id="panelSweep" class="context-panel">
+            <div class="quick-bands" dir="ltr">
+              <button type="button" class="chip-btn" data-freq="40">40 Hz</button>
+              <button type="button" class="chip-btn" data-freq="100">100 Hz</button>
+              <button type="button" class="chip-btn" data-freq="440">440 Hz</button>
+              <button type="button" class="chip-btn" data-freq="1000">1 kHz</button>
+              <button type="button" class="chip-btn" data-freq="8000">8 kHz</button>
+            </div>
+            <button id="autoSweepBtn" type="button" class="secondary-btn" aria-pressed="false" data-text="autoSweep">Auto sweep</button>
+          </div>
+
+          <div id="panelBalance" class="context-panel" hidden>
+            <div class="pan-group" role="group" data-aria="panLabel" aria-label="Channel balance">
+              <button type="button" class="chip-btn" data-pan="-1" aria-pressed="false" data-text="panLeft">L</button>
+              <button type="button" class="chip-btn" data-pan="0" aria-pressed="true" data-text="panBoth">L+R</button>
+              <button type="button" class="chip-btn" data-pan="1" aria-pressed="false" data-text="panRight">R</button>
+            </div>
+            <button id="panAutoBtn" type="button" class="secondary-btn" aria-pressed="false" data-text="panAuto">Auto L/R</button>
+          </div>
+
+          <div id="panelEject" class="context-panel" hidden>
+            <p class="eject-hint" data-text="ejectHint">Point speaker downward and raise device volume slightly. Stops automatically in 30 s.</p>
+            <div class="eject-progress-wrap" aria-hidden="true">
+              <div id="ejectBar" class="eject-bar"></div>
+            </div>
+          </div>
+
+          <div id="panelFork" class="context-panel" hidden>
+            <div id="forkGrid" class="fork-grid" dir="ltr" role="group" data-aria="forkLabel" aria-label="Tuning forks">
+              <button id="forkA440" type="button" class="chip-btn" data-freq="440" aria-pressed="true">A4 440</button>
+              <button type="button" class="chip-btn" data-freq="432" aria-pressed="false">A4 432</button>
+              <button type="button" class="chip-btn" data-freq="261.63" aria-pressed="false">C4 261.6</button>
+              <button type="button" class="chip-btn" data-freq="329.63" aria-pressed="false">E4 329.6</button>
+              <button type="button" class="chip-btn" data-freq="523.25" aria-pressed="false">C5 523.3</button>
+              <button type="button" class="chip-btn" data-freq="1000" aria-pressed="false">1 kHz</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="dial-panel" aria-label="Tuning flywheel">
+        <div class="dial-frame">
+          <div class="dial-bezel" aria-hidden="true">
+            <svg id="dialTicks" class="dial-ticks" viewBox="0 0 280 280" width="280" height="280"></svg>
+          </div>
+          <div id="flywheel" class="flywheel" role="slider" tabindex="0"
+               aria-label="Frequency tuning flywheel"
+               aria-valuemin="20" aria-valuemax="20000" aria-valuenow="440" aria-valuetext="440.0 Hz">
+            <div id="flywheelRotor" class="flywheel-rotor">
+              <span class="rotor-ring" aria-hidden="true"></span>
+              <span class="rotor-dimple" aria-hidden="true"></span>
+            </div>
+          </div>
+          <svg id="ejectRing" class="eject-ring" viewBox="0 0 280 280" width="280" height="280" aria-hidden="true" hidden>
+            <circle class="eject-ring-track" cx="140" cy="140" r="133" />
+            <circle id="ejectRingArc" class="eject-ring-arc" cx="140" cy="140" r="133" />
+          </svg>
+        </div>
+        <p class="dial-hint" data-text="dialHint">Drag circularly · Scroll · ← / → keys</p>
+
+        <div class="transport">
+          <button id="playBtn" type="button" class="play-btn" aria-pressed="false">
+            <svg class="play-icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+              <polygon id="playGlyphPlay" points="5,3 17,10 5,17" fill="currentColor"></polygon>
+              <rect id="playGlyphStop" x="4" y="4" width="12" height="12" rx="1.8" fill="currentColor" hidden></rect>
+            </svg>
+            <span id="playLabel" data-text="play">Play tone</span>
+          </button>
+
+          <div class="volume-block">
+            <div class="volume-head">
+              <label for="volumeSlider" data-text="volumeLabel">Safe level</label>
+              <span id="volumeWarn" class="volume-warn" data-text="volumeSafe">Soft-limited output</span>
+              <output id="volumePct" class="volume-pct" dir="ltr" for="volumeSlider">25%</output>
+            </div>
+            <div class="volume-track-wrap" dir="ltr">
+              <input id="volumeSlider" type="range" min="0" max="100" step="1" value="25">
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="button" aria-label="Close">×</button>
+    </form>
+
+    <section class="share-box">
+      <p class="section-label" data-text="shareTitle">Share this frequency</p>
+      <div class="share-row">
+        <code id="sharePreview" dir="ltr">440.0 Hz · Sweep</code>
+        <button id="shareBtn" type="button" class="primary-chip" data-text="shareBtn">Share link</button>
+      </div>
+      <input id="shareFallback" class="share-fallback" type="text" readonly hidden aria-label="Share URL">
+    </section>
+
+    <section class="prefs-box">
+      <h3 data-text="prefsTitle">Preferences</h3>
+      <label class="pref-row">
+        <span data-text="prefDetent">Flywheel detent clicks</span>
+        <input id="prefDetent" type="checkbox" checked>
+      </label>
+      <label class="pref-row">
+        <span data-text="prefWave">Tone waveform</span>
+        <select id="prefWave">
+          <option value="sine" data-text="waveSine">Sine (pure)</option>
+          <option value="triangle" data-text="waveTriangle">Triangle (warm)</option>
+          <option value="softSquare" data-text="waveSoftSquare">Soft square</option>
+        </select>
+      </label>
+      <label class="pref-row">
+        <span data-text="prefForkStyle">Tuning fork behavior</span>
+        <select id="prefForkStyle">
+          <option value="strike" data-text="forkStrike">Ring</option>
+          <option value="hold" data-text="forkHold">Hold</option>
+        </select>
+      </label>
+      <label class="pref-row">
+        <span data-text="prefRefA4">Reference pitch A4</span>
+        <select id="prefRefA4" dir="ltr">
+          <option value="440">440 Hz</option>
+          <option value="432">432 Hz</option>
+          <option value="442">442 Hz</option>
+        </select>
+      </label>
+      <button id="resetDefaults" type="button" class="secondary-btn full-btn" data-text="resetDefaults">Reset defaults</button>
+    </section>
+
+    <section class="guide-box">
+      <h3 data-text="guideTitle">Quick guide</h3>
+      <p data-html="guideFlywheelHtml"></p>
+      <p data-html="guideScenariosHtml"></p>
+      <p data-html="guideSafetyHtml"></p>
+      <p data-html="guideShortcutsHtml"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      <a id="otherApps" class="other-apps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">Explore other apps by TaiOne ↗</a>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "Tone Wheel",
+    "appDesc": "Precision flywheel audio frequency tuner for room sweeps, headphone balance, speaker water eject, and tuning forks.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "otherApps": "Explore other apps by TaiOne ↗",
+    "otherAppsAria": "Explore other apps by TaiOne (opens in a new tab)",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "modeLabel": "Scenario",
+    "modeSweep": "Sweep",
+    "modeBalance": "L / R",
+    "modeEject": "Drain",
+    "modeFork": "Fork",
+    "play": "Play tone",
+    "stop": "Stop tone",
+    "ejectStart": "Start 30s drain",
+    "ejectStop": "Stop drain",
+    "autoSweep": "Auto sweep",
+    "autoSweepStop": "Stop sweep",
+    "fineDown": "Lower frequency",
+    "fineUp": "Raise frequency",
+    "dialLabel": "Frequency tuning flywheel",
+    "dialHint": "Drag circularly · Scroll · ← / → keys",
+    "panLeft": "L",
+    "panBoth": "L+R",
+    "panRight": "R",
+    "panAuto": "Auto L/R",
+    "panAutoStop": "Stop auto",
+    "panLabel": "Channel balance",
+    "ejectHint": "Point speaker downward and raise device volume slightly. Stops automatically in 30 s.",
+    "ejectDone": "Drain cycle complete.",
+    "ejectLeft": "{s}s left",
+    "forkLabel": "Tuning forks",
+    "forkStrike": "Ring",
+    "forkHold": "Hold",
+    "volumeLabel": "Safe level",
+    "volumeHigh": "High level — protect your ears",
+    "volumeSafe": "Soft-limited output",
+    "meterOff": "Off",
+    "meterWave": "Wave",
+    "meterSpec": "Spec",
+    "meterLabel": "Display trace",
+    "bandSub": "Sub",
+    "bandLow": "Low",
+    "bandMid": "Mid",
+    "bandHigh": "High",
+    "bandAir": "Air",
+    "statusIdle": "Standby",
+    "statusPlaying": "Active",
+    "statusDraining": "Pulsing",
+    "statusAudioErr": "Audio blocked — tap Play again",
+    "statusNoAudio": "Web Audio unavailable in this browser",
+    "shareTitle": "Share this frequency",
+    "shareBtn": "Share link",
+    "shareCopied": "Frequency link copied",
+    "shareFailed": "Copy the link below",
+    "prefsTitle": "Preferences",
+    "prefDetent": "Flywheel detent clicks",
+    "prefWave": "Tone waveform",
+    "waveSine": "Sine (pure)",
+    "waveTriangle": "Triangle (warm)",
+    "waveSoftSquare": "Soft square",
+    "prefMeter": "Live analyzer trace",
+    "prefForkStyle": "Tuning fork behavior",
+    "prefRefA4": "Reference pitch A4",
+    "resetDefaults": "Reset defaults",
+    "resetDone": "Defaults restored",
+    "guideTitle": "Quick guide",
+    "guideFlywheelHtml": "<strong>Metal flywheel.</strong> Drag smoothly around the dial (or use mouse wheel / arrow keys). Release to let the weighted flywheel coast with subtle damping. Hold Shift with arrow keys for wider steps.",
+    "guideScenariosHtml": "<strong>Four practical scenarios.</strong> Use <strong>Sweep</strong> to hunt room resonances or hums, <strong>L / R</strong> to check headphone balance, <strong>Drain</strong> for a 30-second 165 Hz pulse that helps clear water from phone speakers, and <strong>Fork</strong> for standard tuning references like A4 = 440 Hz.",
+    "guideSafetyHtml": "<strong>Hearing and device safety.</strong> Output passes through a soft limiter and fades smoothly on start and stop to prevent pops. Keep the level low while wearing headphones, and pause immediately if any sound feels uncomfortable. Phone mute switches, lock screens, or switching apps may pause audio.",
+    "guideShortcutsHtml": "<strong>Shortcuts.</strong> Press <strong>Space</strong> to start or stop, <strong>← / →</strong> to nudge frequency, <strong>?</strong> to open Help, <strong>Esc</strong> to close, and <strong>Ctrl+S / ⌘S</strong> to save an offline HTML copy.",
+    "errorBanner": "Something went wrong. Reset settings or reload to recover.",
+    "errorReset": "Reset & reload"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appTitle": "飛輪掃頻調諧器",
+    "appDesc": "老派金屬飛輪手感的聲學調諧器：自由掃頻找房間駐波、耳機左右偏音測試、手機喇叭低頻排水音、標準音叉。",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "otherApps": "查看 TaiOne 的其他應用程式 ↗",
+    "otherAppsAria": "查看 TaiOne 的其他應用程式（另開分頁）",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "modeLabel": "使用場景",
+    "modeSweep": "自由掃頻",
+    "modeBalance": "耳機偏音",
+    "modeEject": "喇叭排水",
+    "modeFork": "標準音叉",
+    "play": "播放測試音",
+    "stop": "停止播放",
+    "ejectStart": "開始 30 秒排水",
+    "ejectStop": "停止排水",
+    "autoSweep": "自動慢掃",
+    "autoSweepStop": "停止掃描",
+    "fineDown": "微降頻率",
+    "fineUp": "微升頻率",
+    "dialLabel": "頻率調諧飛輪旋鈕",
+    "dialHint": "環形拖曳 · 滾輪 · ← / → 微調",
+    "panLeft": "左聲道",
+    "panBoth": "雙聲道",
+    "panRight": "右聲道",
+    "panAuto": "自動左右",
+    "panAutoStop": "停止輪播",
+    "panLabel": "聲道平衡",
+    "ejectHint": "將手機喇叭朝下，適度調高裝置音量。30 秒後自動淡出停止。",
+    "ejectDone": "排水循環已完成。",
+    "ejectLeft": "剩餘 {s} 秒",
+    "forkLabel": "標準音叉",
+    "forkStrike": "敲擊餘韻",
+    "forkHold": "持續發聲",
+    "volumeLabel": "安全音量",
+    "volumeHigh": "音量偏高 · 請保護聽力",
+    "volumeSafe": "已啟用軟限幅護欄",
+    "meterOff": "關閉",
+    "meterWave": "波形",
+    "meterSpec": "頻譜",
+    "meterLabel": "顯示視窗",
+    "bandSub": "極低頻",
+    "bandLow": "低頻",
+    "bandMid": "中頻",
+    "bandHigh": "高頻",
+    "bandAir": "極高頻",
+    "statusIdle": "待機中",
+    "statusPlaying": "發聲中",
+    "statusDraining": "排水脈衝",
+    "statusAudioErr": "音訊遭阻擋，請再按一次播放",
+    "statusNoAudio": "此瀏覽器不支援 Web Audio 音訊合成",
+    "shareTitle": "分享目前頻率設定",
+    "shareBtn": "分享連結",
+    "shareCopied": "已複製頻率連結",
+    "shareFailed": "請手動複製下方網址",
+    "prefsTitle": "偏好設定",
+    "prefDetent": "飛輪刻度機械音",
+    "prefWave": "測試音波形",
+    "waveSine": "正弦波（純淨）",
+    "waveTriangle": "三角波（溫潤）",
+    "waveSoftSquare": "柔和方波",
+    "prefMeter": "即時波形／頻譜",
+    "prefForkStyle": "音叉發聲方式",
+    "prefRefA4": "標準音高基準 A4",
+    "resetDefaults": "恢復預設值",
+    "resetDone": "已恢復預設值",
+    "guideTitle": "操作說明",
+    "guideFlywheelHtml": "<strong>金屬飛輪手感。</strong>繞著旋鈕拖曳轉動（或使用滑鼠滾輪、方向鍵），放手後帶有真實慣性與細微阻尼滑行。按住 <strong>Shift + 方向鍵</strong> 可加快步進。",
+    "guideScenariosHtml": "<strong>四個實用場景。</strong><strong>自由掃頻</strong>可精準尋找房間駐波與低頻嗡嗡聲；<strong>耳機偏音</strong>切換左右聲道或自動輪播辨識偏音；<strong>喇叭排水</strong>以 165 Hz 低頻脈衝運行 30 秒協助震出積水；<strong>標準音叉</strong>內建 A4 = 440 Hz 等常用基準音。",
+    "guideSafetyHtml": "<strong>聽力與設備安全。</strong>內建軟限幅護欄與啟停平滑淡入淡出，避免瞬間爆音。配戴耳機時請從<strong>低音量</strong>開始，感到不適請立即停止。手機靜音鍵、鎖屏或切換 App 可能會暫停瀏覽器聲音。",
+    "guideShortcutsHtml": "<strong>快捷鍵。</strong>按 <strong>空白鍵</strong> 播放／停止、<strong>← / →</strong> 微調頻率、<strong>?</strong> 開啟說明、<strong>Esc</strong> 關閉彈窗、<strong>Ctrl+S / ⌘S</strong> 下載離線單檔。",
+    "errorBanner": "發生未預期錯誤，可重設設定或重新載入復原。",
+    "errorReset": "重設並重載"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appTitle": "飞轮扫频调谐器",
+    "appDesc": "复古金属飞轮手感的声学调谐器：自由扫频找房间驻波、耳机左右偏音测试、手机喇叭低频排水音、标准音叉。",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "otherApps": "查看 TaiOne 的其他应用 ↗",
+    "otherAppsAria": "查看 TaiOne 的其他应用（在新标签页打开）",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "modeLabel": "使用场景",
+    "modeSweep": "自由扫频",
+    "modeBalance": "耳机偏音",
+    "modeEject": "喇叭排水",
+    "modeFork": "标准音叉",
+    "play": "播放测试音",
+    "stop": "停止播放",
+    "ejectStart": "开始 30 秒排水",
+    "ejectStop": "停止排水",
+    "autoSweep": "自动慢扫",
+    "autoSweepStop": "停止扫描",
+    "fineDown": "微降频率",
+    "fineUp": "微升频率",
+    "dialLabel": "频率调谐飞轮旋钮",
+    "dialHint": "环形拖动 · 滚轮 · ← / → 微调",
+    "panLeft": "左声道",
+    "panBoth": "双声道",
+    "panRight": "右声道",
+    "panAuto": "自动左右",
+    "panAutoStop": "停止轮播",
+    "panLabel": "声道平衡",
+    "ejectHint": "将手机喇叭朝下，适度调高设备音量。30 秒后自动淡出停止。",
+    "ejectDone": "排水循环已完成。",
+    "ejectLeft": "剩余 {s} 秒",
+    "forkLabel": "标准音叉",
+    "forkStrike": "敲击余韵",
+    "forkHold": "持续发声",
+    "volumeLabel": "安全音量",
+    "volumeHigh": "音量偏高 · 请保护听力",
+    "volumeSafe": "已启用软限幅护栏",
+    "meterOff": "关闭",
+    "meterWave": "波形",
+    "meterSpec": "频谱",
+    "meterLabel": "显示视窗",
+    "bandSub": "极低频",
+    "bandLow": "低频",
+    "bandMid": "中频",
+    "bandHigh": "高频",
+    "bandAir": "极高频",
+    "statusIdle": "待机中",
+    "statusPlaying": "发声中",
+    "statusDraining": "排水脉冲",
+    "statusAudioErr": "音频被阻止，请再点一次播放",
+    "statusNoAudio": "当前浏览器不支持 Web Audio 音频合成",
+    "shareTitle": "分享当前频率设置",
+    "shareBtn": "分享链接",
+    "shareCopied": "已复制频率链接",
+    "shareFailed": "请手动复制下方网址",
+    "prefsTitle": "偏好设置",
+    "prefDetent": "飞轮刻度机械音",
+    "prefWave": "测试音波形",
+    "waveSine": "正弦波（纯净）",
+    "waveTriangle": "三角波（温润）",
+    "waveSoftSquare": "柔和方波",
+    "prefMeter": "实时波形／频谱",
+    "prefForkStyle": "音叉发声方式",
+    "prefRefA4": "标准音高基准 A4",
+    "resetDefaults": "恢复默认值",
+    "resetDone": "已恢复默认值",
+    "guideTitle": "操作说明",
+    "guideFlywheelHtml": "<strong>金属飞轮手感。</strong>绕旋钮拖动旋转（或使用鼠标滚轮、方向键），松手后带有真实惯性与细微阻尼滑行。按住 <strong>Shift + 方向键</strong> 可加快步进。",
+    "guideScenariosHtml": "<strong>四个实用场景。</strong><strong>自由扫频</strong>用于寻找房间驻波与嗡嗡声；<strong>耳机偏音</strong>切换左右声道或自动轮播辨识偏音；<strong>喇叭排水</strong>以 165 Hz 低频脉冲运行 30 秒协助震出积水；<strong>标准音叉</strong>内置 A4 = 440 Hz 等常用基准音。",
+    "guideSafetyHtml": "<strong>听力与设备安全。</strong>内置软限幅护栏与启停平滑淡入淡出，防止瞬间爆音。佩戴耳机时请从<strong>低音量</strong>开始，如有不适请立即停止。静音键、锁屏或切换应用可能暂停声音。",
+    "guideShortcutsHtml": "<strong>快捷键。</strong>按 <strong>空格键</strong> 播放／停止、<strong>← / →</strong> 微调频率、<strong>?</strong> 打开说明、<strong>Esc</strong> 关闭弹窗、<strong>Ctrl+S / ⌘S</strong> 下载离线单页。",
+    "errorBanner": "发生意外错误，可重置设置或刷新恢复。",
+    "errorReset": "重置并刷新"
+  },
+  "ja": {
+    "name": "日本語",
+    "appTitle": "フライホイール発振器",
+    "appDesc": "金属ダイヤルの手触りを再現した周波数チューナー。部屋の定在波探し、イヤホン左右確認、スピーカー水抜き、音叉に対応。",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "otherApps": "TaiOne の他のアプリを見る ↗",
+    "otherAppsAria": "TaiOne の他のアプリを見る（新しいタブで開く）",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "modeLabel": "シーン",
+    "modeSweep": "スイープ",
+    "modeBalance": "L / R",
+    "modeEject": "水抜き",
+    "modeFork": "音叉",
+    "play": "再生",
+    "stop": "停止",
+    "ejectStart": "30秒水抜き開始",
+    "ejectStop": "水抜き停止",
+    "autoSweep": "自動スイープ",
+    "autoSweepStop": "停止",
+    "fineDown": "周波数を下げる",
+    "fineUp": "周波数を上げる",
+    "dialLabel": "周波数フライホイールダイヤル",
+    "dialHint": "円状にドラッグ · ホイール · ← / →",
+    "panLeft": "左",
+    "panBoth": "両側",
+    "panRight": "右",
+    "panAuto": "自動切替",
+    "panAutoStop": "自動停止",
+    "panLabel": "左右バランス",
+    "ejectHint": "スピーカーを下に向け、音量をやや上げてください。30秒で自動停止します。",
+    "ejectDone": "水抜きが完了しました。",
+    "ejectLeft": "残り {s} 秒",
+    "forkLabel": "標準音叉",
+    "forkStrike": "減衰音",
+    "forkHold": "持続音",
+    "volumeLabel": "安全音量",
+    "volumeHigh": "高音量 — 耳を保護してください",
+    "volumeSafe": "ソフトリミッター有効",
+    "meterOff": "オフ",
+    "meterWave": "波形",
+    "meterSpec": "スペクトル",
+    "meterLabel": "表示",
+    "bandSub": "超低域",
+    "bandLow": "低域",
+    "bandMid": "中域",
+    "bandHigh": "高域",
+    "bandAir": "超高域",
+    "statusIdle": "待機中",
+    "statusPlaying": "発振中",
+    "statusDraining": "パルス中",
+    "statusAudioErr": "音声がブロックされました。もう一度再生してください",
+    "statusNoAudio": "このブラウザは Web Audio 非対応です",
+    "shareTitle": "この周波数を共有",
+    "shareBtn": "リンクを共有",
+    "shareCopied": "リンクをコピーしました",
+    "shareFailed": "下のリンクをコピーしてください",
+    "prefsTitle": "設定",
+    "prefDetent": "クリック音",
+    "prefWave": "波形",
+    "waveSine": "正弦波",
+    "waveTriangle": "三角波",
+    "waveSoftSquare": "柔らかい矩形波",
+    "prefMeter": "リアルタイム波形",
+    "prefForkStyle": "音叉の鳴らし方",
+    "prefRefA4": "基準ピッチ A4",
+    "resetDefaults": "初期設定に戻す",
+    "resetDone": "初期設定に戻しました",
+    "guideTitle": "クイックガイド",
+    "guideFlywheelHtml": "<strong>金属フライホイール。</strong>ダイヤルを円状にドラッグ（またはホイール・矢印キー）すると、慣性と減衰付きで滑らかに回ります。<strong>Shift + 矢印キー</strong>で大きく動きます。",
+    "guideScenariosHtml": "<strong>4つの実用シーン。</strong><strong>スイープ</strong>で部屋の共鳴やハム音を探し、<strong>L / R</strong>でイヤホンの左右差を確認、<strong>水抜き</strong>で165 Hzのパルスを30秒鳴らし、<strong>音叉</strong>でA4=440 Hzなどの基準音を出せます。",
+    "guideSafetyHtml": "<strong>聴力と機器の安全。</strong>ソフトリミッターとフェード制御でポップノイズを防ぎます。ヘッドホン使用時は低い音量から始め、消音スイッチやバックグラウンド移行で音が止まる点にご注意ください。",
+    "guideShortcutsHtml": "<strong>ショートカット。</strong><strong>Space</strong> 再生／停止、<strong>← / →</strong> 微調整、<strong>?</strong> ヘルプ、<strong>Esc</strong> 閉じる、<strong>Ctrl+S / ⌘S</strong> オフライン保存。",
+    "errorBanner": "問題が発生しました。設定をリセットするか再読み込みしてください。",
+    "errorReset": "リセットして再読込"
+  },
+  "ko": {
+    "name": "한국어",
+    "appTitle": "플라이휠 톤 튜너",
+    "appDesc": "정밀 금속 다이얼 감각의 음향 튜너: 공간 공진 탐색, 이어폰 좌우 밸런스, 스피커 물기 제거, 표준 소리굽쇠.",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "otherApps": "TaiOne의 다른 앱 보기 ↗",
+    "otherAppsAria": "TaiOne의 다른 앱 보기 (새 탭에서 열림)",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "modeLabel": "모드",
+    "modeSweep": "스윕",
+    "modeBalance": "L / R",
+    "modeEject": "배수",
+    "modeFork": "소리굽쇠",
+    "play": "재생",
+    "stop": "정지",
+    "ejectStart": "30초 배수 시작",
+    "ejectStop": "배수 정지",
+    "autoSweep": "자동 스윕",
+    "autoSweepStop": "스윕 정지",
+    "fineDown": "주파수 낮추기",
+    "fineUp": "주파수 높이기",
+    "dialLabel": "주파수 플라이휠 다이얼",
+    "dialHint": "원형 드래그 · 스크롤 · ← / →",
+    "panLeft": "좌",
+    "panBoth": "양쪽",
+    "panRight": "우",
+    "panAuto": "자동 좌/우",
+    "panAutoStop": "자동 정지",
+    "panLabel": "채널 밸런스",
+    "ejectHint": "스피커를 아래로 향하게 하고 볼륨을 약간 높이세요. 30초 후 자동 종료됩니다.",
+    "ejectDone": "배수가 완료되었습니다.",
+    "ejectLeft": "{s}초 남음",
+    "forkLabel": "표준 소리굽쇠",
+    "forkStrike": "타격 울림",
+    "forkHold": "지속음",
+    "volumeLabel": "안전 음량",
+    "volumeHigh": "높은 음량 — 청력 보호",
+    "volumeSafe": "소프트 리미터 켜짐",
+    "meterOff": "끄기",
+    "meterWave": "파형",
+    "meterSpec": "스펙트럼",
+    "meterLabel": "분석 표시",
+    "bandSub": "초저역",
+    "bandLow": "저역",
+    "bandMid": "중역",
+    "bandHigh": "고역",
+    "bandAir": "초고역",
+    "statusIdle": "대기",
+    "statusPlaying": "재생 중",
+    "statusDraining": "배수 펄스",
+    "statusAudioErr": "오디오가 차단되었습니다. 다시 재생하세요",
+    "statusNoAudio": "이 브라우저에서 Web Audio를 지원하지 않습니다",
+    "shareTitle": "이 주파수 공유",
+    "shareBtn": "링크 공유",
+    "shareCopied": "주파수 링크 복사됨",
+    "shareFailed": "아래 링크를 복사하세요",
+    "prefsTitle": "환경설정",
+    "prefDetent": "다이얼 클릭음",
+    "prefWave": "파형",
+    "waveSine": "사인파",
+    "waveTriangle": "삼각파",
+    "waveSoftSquare": "부드러운 사각파",
+    "prefMeter": "실시간 파형",
+    "prefForkStyle": "소리굽쇠 방식",
+    "prefRefA4": "기준음 A4",
+    "resetDefaults": "기본값 복원",
+    "resetDone": "기본값이 복원되었습니다",
+    "guideTitle": "빠른 안내",
+    "guideFlywheelHtml": "<strong>금속 플라이휠.</strong> 다이얼을 원형으로 돌리거나 휠/화살표 키를 사용하세요. 손을 떼면 부드럽게 관성 회전합니다. <strong>Shift + 화살표</strong>로 크게 이동합니다.",
+    "guideScenariosHtml": "<strong>4가지 활용.</strong> <strong>스윕</strong>으로 실내 공진음을 찾고, <strong>L / R</strong>로 이어폰 편차를 점검하며, <strong>배수</strong>로 165 Hz 펄스를 30초 재생하고, <strong>소리굽쇠</strong>로 A4=440 Hz 기준음을 냅니다.",
+    "guideSafetyHtml": "<strong>청력 및 기기 안전.</strong> 소프트 리미터와 페이드 인/아웃이 팝 노이즈를 막아 줍니다. 이어폰 사용 시 낮은 음량으로 시작하세요. 무음 스위치나 앱 전환 시 소리가 멈출 수 있습니다.",
+    "guideShortcutsHtml": "<strong>단축키.</strong> <strong>Space</strong> 재생/정지, <strong>← / →</strong> 미세 조정, <strong>?</strong> 도움말, <strong>Esc</strong> 닫기, <strong>Ctrl+S / ⌘S</strong> 오프라인 저장.",
+    "errorBanner": "오류가 발생했습니다. 설정을 초기화하거나 새로고침하세요.",
+    "errorReset": "초기화 및 새로고침"
+  },
+  "es": {
+    "name": "Español",
+    "appTitle": "Dial de Frecuencias",
+    "appDesc": "Generador de audio con volante metálico para barridos acústicos, balance L/R, expulsión de agua y diapasones.",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "otherApps": "Ver otras apps de TaiOne ↗",
+    "otherAppsAria": "Ver otras apps de TaiOne (se abre en una pestaña nueva)",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "modeLabel": "Escenario",
+    "modeSweep": "Barrido",
+    "modeBalance": "L / R",
+    "modeEject": "Drenaje",
+    "modeFork": "Diapasón",
+    "play": "Reproducir",
+    "stop": "Detener",
+    "ejectStart": "Iniciar 30 s",
+    "ejectStop": "Detener",
+    "autoSweep": "Auto barrido",
+    "autoSweepStop": "Detener",
+    "fineDown": "Bajar frecuencia",
+    "fineUp": "Subir frecuencia",
+    "dialLabel": "Volante selector de frecuencia",
+    "dialHint": "Arrastra en círculo · Rueda · ← / →",
+    "panLeft": "I",
+    "panBoth": "I+D",
+    "panRight": "D",
+    "panAuto": "Auto I/D",
+    "panAutoStop": "Parar auto",
+    "panLabel": "Balance de canal",
+    "ejectHint": "Coloca el altavoz hacia abajo y sube un poco el volumen. Se detiene a los 30 s.",
+    "ejectDone": "Ciclo completado.",
+    "ejectLeft": "Quedan {s} s",
+    "forkLabel": "Diapasones",
+    "forkStrike": "Pulso",
+    "forkHold": "Sostener",
+    "volumeLabel": "Nivel seguro",
+    "volumeHigh": "Nivel alto — protege tus oídos",
+    "volumeSafe": "Limitador suave activo",
+    "meterOff": "No",
+    "meterWave": "Onda",
+    "meterSpec": "Espectro",
+    "meterLabel": "Gráfico",
+    "bandSub": "Sub",
+    "bandLow": "Graves",
+    "bandMid": "Medios",
+    "bandHigh": "Agudos",
+    "bandAir": "Aire",
+    "statusIdle": "En espera",
+    "statusPlaying": "Activo",
+    "statusDraining": "Pulsando",
+    "statusAudioErr": "Audio bloqueado — pulsa Reproducir",
+    "statusNoAudio": "Web Audio no está disponible",
+    "shareTitle": "Compartir frecuencia",
+    "shareBtn": "Compartir enlace",
+    "shareCopied": "Enlace copiado",
+    "shareFailed": "Copia el enlace de abajo",
+    "prefsTitle": "Preferencias",
+    "prefDetent": "Clics del volante",
+    "prefWave": "Forma de onda",
+    "waveSine": "Senoidal",
+    "waveTriangle": "Triangular",
+    "waveSoftSquare": "Cuadrada suave",
+    "prefMeter": "Trazo en vivo",
+    "prefForkStyle": "Modo de diapasón",
+    "prefRefA4": "Referencia A4",
+    "resetDefaults": "Restablecer",
+    "resetDone": "Valores restablecidos",
+    "guideTitle": "Guía rápida",
+    "guideFlywheelHtml": "<strong>Volante metálico.</strong> Arrastra en círculo (o usa la rueda o flechas). Suelta para aprovechar la inercia suave.",
+    "guideScenariosHtml": "<strong>Cuatro modos.</strong> <strong>Barrido</strong> busca resonancias, <strong>L / R</strong> prueba auriculares, <strong>Drenaje</strong> emite pulsos de 165 Hz durante 30 s y <strong>Diapasón</strong> genera referencias como A4 = 440 Hz.",
+    "guideSafetyHtml": "<strong>Seguridad auditiva.</strong> Un limitador suave y fundidos evitan chasquidos. Mantén volumen bajo con auriculares. El modo silencio puede pausar el audio.",
+    "guideShortcutsHtml": "<strong>Atajos.</strong> <strong>Espacio</strong> reproducir/detener, <strong>← / →</strong> ajustar, <strong>?</strong> ayuda, <strong>Esc</strong> cerrar, <strong>Ctrl+S / ⌘S</strong> guardar HTML sin conexión.",
+    "errorBanner": "Ocurrió un error. Restablece o recarga para recuperar.",
+    "errorReset": "Restablecer y recargar"
+  },
+  "pt": {
+    "name": "Português",
+    "appTitle": "Dial de Frequências",
+    "appDesc": "Gerador de frequências com volante metálico para varredura, teste L/R, drenagem de água e diapasões.",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "otherApps": "Explorar outros apps de TaiOne ↗",
+    "otherAppsAria": "Explorar outros apps de TaiOne (abre em nova aba)",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "modeLabel": "Cenário",
+    "modeSweep": "Varredura",
+    "modeBalance": "L / R",
+    "modeEject": "Drenar",
+    "modeFork": "Diapasão",
+    "play": "Tocar",
+    "stop": "Parar",
+    "ejectStart": "Iniciar 30 s",
+    "ejectStop": "Parar",
+    "autoSweep": "Auto varrer",
+    "autoSweepStop": "Parar",
+    "fineDown": "Diminuir frequência",
+    "fineUp": "Aumentar frequência",
+    "dialLabel": "Volante seletor de frequência",
+    "dialHint": "Arraste em círculo · Roda · ← / →",
+    "panLeft": "E",
+    "panBoth": "E+D",
+    "panRight": "D",
+    "panAuto": "Auto E/D",
+    "panAutoStop": "Parar auto",
+    "panLabel": "Balanço de canal",
+    "ejectHint": "Aponte o alto-falante para baixo e aumente um pouco o volume. Para após 30 s.",
+    "ejectDone": "Ciclo concluído.",
+    "ejectLeft": "{s} s restantes",
+    "forkLabel": "Diapasões",
+    "forkStrike": "Toque",
+    "forkHold": "Contínuo",
+    "volumeLabel": "Nível seguro",
+    "volumeHigh": "Volume alto — proteja a audição",
+    "volumeSafe": "Limitador suave ativo",
+    "meterOff": "Off",
+    "meterWave": "Onda",
+    "meterSpec": "Espectro",
+    "meterLabel": "Traço",
+    "bandSub": "Sub",
+    "bandLow": "Graves",
+    "bandMid": "Médios",
+    "bandHigh": "Agudos",
+    "bandAir": "Ar",
+    "statusIdle": "Aguardando",
+    "statusPlaying": "Ativo",
+    "statusDraining": "Pulsando",
+    "statusAudioErr": "Áudio bloqueado — toque novamente",
+    "statusNoAudio": "Web Audio indisponível",
+    "shareTitle": "Compartilhar frequência",
+    "shareBtn": "Compartilhar link",
+    "shareCopied": "Link copiado",
+    "shareFailed": "Copie o link abaixo",
+    "prefsTitle": "Preferências",
+    "prefDetent": "Cliques do volante",
+    "prefWave": "Forma de onda",
+    "waveSine": "Senoidal",
+    "waveTriangle": "Triangular",
+    "waveSoftSquare": "Quadrada suave",
+    "prefMeter": "Traço ao vivo",
+    "prefForkStyle": "Modo diapasão",
+    "prefRefA4": "Referência A4",
+    "resetDefaults": "Restaurar padrão",
+    "resetDone": "Padrão restaurado",
+    "guideTitle": "Guia rápido",
+    "guideFlywheelHtml": "<strong>Volante metálico.</strong> Arraste em círculo ou use as setas. Solte para deslizar com inércia suave.",
+    "guideScenariosHtml": "<strong>Quatro usos.</strong> <strong>Varredura</strong> acha ressonâncias, <strong>L / R</strong> testa fones, <strong>Drenar</strong> gera pulsos de 165 Hz por 30 s e <strong>Diapasão</strong> oferece A4 = 440 Hz.",
+    "guideSafetyHtml": "<strong>Segurança.</strong> Limitador suave e fade evitam estalos. Comece baixo com fones. Modo silencioso pode pausar o som.",
+    "guideShortcutsHtml": "<strong>Atalhos.</strong> <strong>Espaço</strong> tocar/parar, <strong>← / →</strong> ajustar, <strong>?</strong> ajuda, <strong>Esc</strong> fechar, <strong>Ctrl+S / ⌘S</strong> baixar offline.",
+    "errorBanner": "Algo deu errado. Restaure ou recarregue.",
+    "errorReset": "Restaurar e recarregar"
+  },
+  "fr": {
+    "name": "Français",
+    "appTitle": "Cadran de Fréquences",
+    "appDesc": "Générateur de fréquence à volant métallique : balayage, balance L/R, éjection d’eau et diapasons.",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "otherApps": "Autres applis de TaiOne ↗",
+    "otherAppsAria": "Autres applis de TaiOne (nouvel onglet)",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "modeLabel": "Scénario",
+    "modeSweep": "Balayage",
+    "modeBalance": "L / R",
+    "modeEject": "Éjecter",
+    "modeFork": "Diapason",
+    "play": "Lire",
+    "stop": "Arrêter",
+    "ejectStart": "Lancer 30 s",
+    "ejectStop": "Arrêter",
+    "autoSweep": "Auto",
+    "autoSweepStop": "Arrêter",
+    "fineDown": "Baisser la fréquence",
+    "fineUp": "Monter la fréquence",
+    "dialLabel": "Volant de réglage de fréquence",
+    "dialHint": "Glisser en cercle · Molette · ← / →",
+    "panLeft": "G",
+    "panBoth": "G+D",
+    "panRight": "D",
+    "panAuto": "Auto G/D",
+    "panAutoStop": "Stop auto",
+    "panLabel": "Balance",
+    "ejectHint": "Dirigez le haut-parleur vers le bas et montez légèrement le volume. Arrêt après 30 s.",
+    "ejectDone": "Cycle terminé.",
+    "ejectLeft": "{s} s restantes",
+    "forkLabel": "Diapasons",
+    "forkStrike": "Impulsion",
+    "forkHold": "Continu",
+    "volumeLabel": "Niveau sûr",
+    "volumeHigh": "Niveau élevé — protégez vos oreilles",
+    "volumeSafe": "Limiteur doux actif",
+    "meterOff": "Off",
+    "meterWave": "Onde",
+    "meterSpec": "Spectre",
+    "meterLabel": "Tracé",
+    "bandSub": "Sub",
+    "bandLow": "Graves",
+    "bandMid": "Médiums",
+    "bandHigh": "Aigus",
+    "bandAir": "Air",
+    "statusIdle": "Veille",
+    "statusPlaying": "Actif",
+    "statusDraining": "Pulsation",
+    "statusAudioErr": "Audio bloqué — réessayez",
+    "statusNoAudio": "Web Audio indisponible",
+    "shareTitle": "Partager cette fréquence",
+    "shareBtn": "Partager le lien",
+    "shareCopied": "Lien copié",
+    "shareFailed": "Copiez le lien ci-dessous",
+    "prefsTitle": "Préférences",
+    "prefDetent": "Clics du volant",
+    "prefWave": "Forme d’onde",
+    "waveSine": "Sinus",
+    "waveTriangle": "Triangle",
+    "waveSoftSquare": "Carré doux",
+    "prefMeter": "Analyseur",
+    "prefForkStyle": "Diapason",
+    "prefRefA4": "Référence A4",
+    "resetDefaults": "Réinitialiser",
+    "resetDone": "Valeurs réinitialisées",
+    "guideTitle": "Guide rapide",
+    "guideFlywheelHtml": "<strong>Volant métallique.</strong> Glissez en cercle ou utilisez les flèches. Relâchez pour laisser tourner avec inertie.",
+    "guideScenariosHtml": "<strong>Quatre modes.</strong> <strong>Balayage</strong> repère les résonances, <strong>L / R</strong> teste les écouteurs, <strong>Éjecter</strong> pulse à 165 Hz pendant 30 s, <strong>Diapason</strong> fournit A4 = 440 Hz.",
+    "guideSafetyHtml": "<strong>Sécurité auditive.</strong> Limiteur doux et fondus évitent les clics. Restez à faible volume au casque. Le mode silencieux peut couper le son.",
+    "guideShortcutsHtml": "<strong>Raccourcis.</strong> <strong>Espace</strong> lire/arrêter, <strong>← / →</strong> ajuster, <strong>?</strong> aide, <strong>Esc</strong> fermer, <strong>Ctrl+S / ⌘S</strong> hors ligne.",
+    "errorBanner": "Une erreur est survenue. Réinitialisez ou rechargez.",
+    "errorReset": "Réinitialiser et recharger"
+  },
+  "de": {
+    "name": "Deutsch",
+    "appTitle": "Frequenzrad",
+    "appDesc": "Metall-Schwungrad-Frequenzgenerator für Raummoden, Kopfhörerbalance, Lautsprecher-Wasserentfernung und Stimmgabeln.",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "otherApps": "Weitere Apps von TaiOne ↗",
+    "otherAppsAria": "Weitere Apps von TaiOne (öffnet neuen Tab)",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "modeLabel": "Modus",
+    "modeSweep": "Sweep",
+    "modeBalance": "L / R",
+    "modeEject": "Wasser",
+    "modeFork": "Gabel",
+    "play": "Abspielen",
+    "stop": "Stoppen",
+    "ejectStart": "30 s starten",
+    "ejectStop": "Stoppen",
+    "autoSweep": "Auto-Sweep",
+    "autoSweepStop": "Stopp",
+    "fineDown": "Frequenz senken",
+    "fineUp": "Frequenz erhöhen",
+    "dialLabel": "Frequenz-Schwungrad",
+    "dialHint": "Kreisförmig drehen · Mausrad · ← / →",
+    "panLeft": "L",
+    "panBoth": "L+R",
+    "panRight": "R",
+    "panAuto": "Auto L/R",
+    "panAutoStop": "Auto aus",
+    "panLabel": "Kanalbalance",
+    "ejectHint": "Lautsprecher nach unten richten, Lautstärke leicht anheben. Stoppt nach 30 s.",
+    "ejectDone": "Vorgang abgeschlossen.",
+    "ejectLeft": "{s} s übrig",
+    "forkLabel": "Stimmgabeln",
+    "forkStrike": "Ausklingen",
+    "forkHold": "Dauerton",
+    "volumeLabel": "Schutzpegel",
+    "volumeHigh": "Hoher Pegel — Gehör schützen",
+    "volumeSafe": "Sanfter Limiter aktiv",
+    "meterOff": "Aus",
+    "meterWave": "Welle",
+    "meterSpec": "Spektrum",
+    "meterLabel": "Anzeige",
+    "bandSub": "Sub",
+    "bandLow": "Bass",
+    "bandMid": "Mitten",
+    "bandHigh": "Höhen",
+    "bandAir": "Brillanz",
+    "statusIdle": "Bereit",
+    "statusPlaying": "Aktiv",
+    "statusDraining": "Pulsbetrieb",
+    "statusAudioErr": "Audio blockiert — erneut tippen",
+    "statusNoAudio": "Web Audio nicht verfügbar",
+    "shareTitle": "Frequenz teilen",
+    "shareBtn": "Link teilen",
+    "shareCopied": "Link kopiert",
+    "shareFailed": "Link unten kopieren",
+    "prefsTitle": "Einstellungen",
+    "prefDetent": "Rastklicks",
+    "prefWave": "Wellenform",
+    "waveSine": "Sinus",
+    "waveTriangle": "Dreieck",
+    "waveSoftSquare": "Sanftes Rechteck",
+    "prefMeter": "Live-Anzeige",
+    "prefForkStyle": "Gabelmodus",
+    "prefRefA4": "Referenz A4",
+    "resetDefaults": "Zurücksetzen",
+    "resetDone": "Standard wiederhergestellt",
+    "guideTitle": "Kurzanleitung",
+    "guideFlywheelHtml": "<strong>Metall-Schwungrad.</strong> Kreisförmig ziehen oder Pfeiltasten nutzen. Beim Loslassen läuft das Rad weich aus.",
+    "guideScenariosHtml": "<strong>Vier Modi.</strong> <strong>Sweep</strong> findet Raummoden, <strong>L / R</strong> prüft Kopfhörer, <strong>Wasser</strong> pulst 30 s bei 165 Hz, <strong>Gabel</strong> liefert A4 = 440 Hz.",
+    "guideSafetyHtml": "<strong>Gehörschutz.</strong> Limiter und weiche Blenden verhindern Knacken. Mit Kopfhörern leise starten. Stummschaltung kann den Ton stoppen.",
+    "guideShortcutsHtml": "<strong>Kürzel.</strong> <strong>Leertaste</strong> Start/Stopp, <strong>← / →</strong> anpassen, <strong>?</strong> Hilfe, <strong>Esc</strong> schließen, <strong>Ctrl+S / ⌘S</strong> offline speichern.",
+    "errorBanner": "Fehler aufgetreten. Einstellungen zurücksetzen oder neu laden.",
+    "errorReset": "Zurücksetzen & neu laden"
+  },
+  "it": {
+    "name": "Italiano",
+    "appTitle": "Quadrante Frequenze",
+    "appDesc": "Generatore audio a volano metallico per sweep acustici, bilanciamento L/R, espulsione acqua e diapason.",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "otherApps": "Altre app di TaiOne ↗",
+    "otherAppsAria": "Altre app di TaiOne (nuova scheda)",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "modeLabel": "Modalità",
+    "modeSweep": "Sweep",
+    "modeBalance": "L / R",
+    "modeEject": "Acqua",
+    "modeFork": "Diapason",
+    "play": "Riproduci",
+    "stop": "Ferma",
+    "ejectStart": "Avvia 30 s",
+    "ejectStop": "Ferma",
+    "autoSweep": "Auto sweep",
+    "autoSweepStop": "Ferma",
+    "fineDown": "Abbassa frequenza",
+    "fineUp": "Alza frequenza",
+    "dialLabel": "Volano di sintonia frequenza",
+    "dialHint": "Trascina in cerchio · Rotella · ← / →",
+    "panLeft": "S",
+    "panBoth": "S+D",
+    "panRight": "D",
+    "panAuto": "Auto S/D",
+    "panAutoStop": "Stop auto",
+    "panLabel": "Bilanciamento",
+    "ejectHint": "Rivolgi lo speaker verso il basso e alza leggermente il volume. Si ferma dopo 30 s.",
+    "ejectDone": "Ciclo completato.",
+    "ejectLeft": "{s} s rimasti",
+    "forkLabel": "Diapason",
+    "forkStrike": "Colpo",
+    "forkHold": "Continuo",
+    "volumeLabel": "Livello sicuro",
+    "volumeHigh": "Volume alto — proteggi l’udito",
+    "volumeSafe": "Limitatore morbido attivo",
+    "meterOff": "Off",
+    "meterWave": "Onda",
+    "meterSpec": "Spettro",
+    "meterLabel": "Traccia",
+    "bandSub": "Sub",
+    "bandLow": "Bassi",
+    "bandMid": "Medi",
+    "bandHigh": "Alti",
+    "bandAir": "Aria",
+    "statusIdle": "Pronto",
+    "statusPlaying": "Attivo",
+    "statusDraining": "Impulso",
+    "statusAudioErr": "Audio bloccato — riprova",
+    "statusNoAudio": "Web Audio non disponibile",
+    "shareTitle": "Condividi frequenza",
+    "shareBtn": "Condividi link",
+    "shareCopied": "Link copiato",
+    "shareFailed": "Copia il link qui sotto",
+    "prefsTitle": "Preferenze",
+    "prefDetent": "Scatti del volano",
+    "prefWave": "Forma d’onda",
+    "waveSine": "Sinusoide",
+    "waveTriangle": "Triangolare",
+    "waveSoftSquare": "Quadra morbida",
+    "prefMeter": "Analizzatore",
+    "prefForkStyle": "Modalità diapason",
+    "prefRefA4": "Riferimento A4",
+    "resetDefaults": "Ripristina",
+    "resetDone": "Valori ripristinati",
+    "guideTitle": "Guida rapida",
+    "guideFlywheelHtml": "<strong>Volano metallico.</strong> Trascina in cerchio o usa le frecce. Rilascia per la rotazione inerziale morbida.",
+    "guideScenariosHtml": "<strong>Quattro modi.</strong> <strong>Sweep</strong> rileva risonanze, <strong>L / R</strong> testa cuffie, <strong>Acqua</strong> pulsa a 165 Hz per 30 s, <strong>Diapason</strong> offre A4 = 440 Hz.",
+    "guideSafetyHtml": "<strong>Sicurezza.</strong> Limitatore e dissolvenze evitano click. Inizia piano con cuffie. Il tasto silenzioso può fermare l’audio.",
+    "guideShortcutsHtml": "<strong>Scorciatoie.</strong> <strong>Spazio</strong> avvia/ferma, <strong>← / →</strong> regola, <strong>?</strong> guida, <strong>Esc</strong> chiudi, <strong>Ctrl+S / ⌘S</strong> offline.",
+    "errorBanner": "Errore imprevisto. Ripristina o ricarica.",
+    "errorReset": "Ripristina e ricarica"
+  },
+  "ru": {
+    "name": "Русский",
+    "appTitle": "Дисковый генератор частот",
+    "appDesc": "Генератор звука с металлическим маховиком: поиск резонансов, баланс L/R, прочистка динамика и камертон.",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "otherApps": "Другие приложения TaiOne ↗",
+    "otherAppsAria": "Другие приложения TaiOne (новая вкладка)",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "modeLabel": "Режим",
+    "modeSweep": "Развёртка",
+    "modeBalance": "L / R",
+    "modeEject": "Прочистка",
+    "modeFork": "Камертон",
+    "play": "Включить",
+    "stop": "Стоп",
+    "ejectStart": "Запустить 30 с",
+    "ejectStop": "Стоп",
+    "autoSweep": "Авто",
+    "autoSweepStop": "Стоп",
+    "fineDown": "Ниже",
+    "fineUp": "Выше",
+    "dialLabel": "Маховик настройки частоты",
+    "dialHint": "Вращайте по кругу · Колесо · ← / →",
+    "panLeft": "Л",
+    "panBoth": "Л+П",
+    "panRight": "П",
+    "panAuto": "Авто Л/П",
+    "panAutoStop": "Стоп авто",
+    "panLabel": "Баланс каналов",
+    "ejectHint": "Направьте динамик вниз и слегка прибавьте громкость. Автовыключение через 30 с.",
+    "ejectDone": "Цикл завершён.",
+    "ejectLeft": "Осталось {s} с",
+    "forkLabel": "Камертоны",
+    "forkStrike": "Удар",
+    "forkHold": "Непрерывно",
+    "volumeLabel": "Безопасный уровень",
+    "volumeHigh": "Громко — берегите слух",
+    "volumeSafe": "Мягкий лимитер активен",
+    "meterOff": "Выкл",
+    "meterWave": "Волна",
+    "meterSpec": "Спектр",
+    "meterLabel": "Экран",
+    "bandSub": "Суб",
+    "bandLow": "Низкие",
+    "bandMid": "Средние",
+    "bandHigh": "Высокие",
+    "bandAir": "Воздух",
+    "statusIdle": "Ожидание",
+    "statusPlaying": "Активно",
+    "statusDraining": "Импульс",
+    "statusAudioErr": "Звук заблокирован — нажмите ещё раз",
+    "statusNoAudio": "Web Audio недоступен",
+    "shareTitle": "Поделиться частотой",
+    "shareBtn": "Копировать ссылку",
+    "shareCopied": "Ссылка скопирована",
+    "shareFailed": "Скопируйте ссылку ниже",
+    "prefsTitle": "Настройки",
+    "prefDetent": "Щелчки маховика",
+    "prefWave": "Форма волны",
+    "waveSine": "Синус",
+    "waveTriangle": "Треугольник",
+    "waveSoftSquare": "Мягкий меандр",
+    "prefMeter": "Осциллограф",
+    "prefForkStyle": "Режим камертона",
+    "prefRefA4": "Эталон A4",
+    "resetDefaults": "Сбросить",
+    "resetDone": "Сброшено по умолчанию",
+    "guideTitle": "Краткая справка",
+    "guideFlywheelHtml": "<strong>Металлический маховик.</strong> Вращайте по кругу или стрелками. После отпускания колесо плавно тормозит.",
+    "guideScenariosHtml": "<strong>Четыре режима.</strong> <strong>Развёртка</strong> ищет резонанс, <strong>L / R</strong> проверяет наушники, <strong>Прочистка</strong> даёт импульс 165 Гц на 30 с, <strong>Камертон</strong> задаёт A4 = 440 Гц.",
+    "guideSafetyHtml": "<strong>Безопасность.</strong> Лимитер и плавные затухания убирают щелчки. В наушниках начинайте с малой громкости.",
+    "guideShortcutsHtml": "<strong>Клавиши.</strong> <strong>Пробел</strong> пуск/стоп, <strong>← / →</strong> шаг, <strong>?</strong> справка, <strong>Esc</strong> закрыть, <strong>Ctrl+S / ⌘S</strong> офлайн.",
+    "errorBanner": "Произошла ошибка. Сбросьте настройки или перезагрузите.",
+    "errorReset": "Сбросить и обновить"
+  },
+  "tr": {
+    "name": "Türkçe",
+    "appTitle": "Frekans Kadranı",
+    "appDesc": "Metal volanlı frekans üreteci: oda rezonansı tarama, kulaklık L/R dengesi, su atma ve diyapazon.",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "otherApps": "TaiOne’ın diğer uygulamaları ↗",
+    "otherAppsAria": "TaiOne’ın diğer uygulamaları (yeni sekmede açılır)",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "modeLabel": "Senaryo",
+    "modeSweep": "Tarama",
+    "modeBalance": "L / R",
+    "modeEject": "Su at",
+    "modeFork": "Diyapazon",
+    "play": "Çal",
+    "stop": "Durdur",
+    "ejectStart": "30 sn başlat",
+    "ejectStop": "Durdur",
+    "autoSweep": "Oto tarama",
+    "autoSweepStop": "Durdur",
+    "fineDown": "Frekansı düşür",
+    "fineUp": "Frekansı artır",
+    "dialLabel": "Frekans volan kadranı",
+    "dialHint": "Dairesel çevir · Tekerlek · ← / →",
+    "panLeft": "Sol",
+    "panBoth": "İki",
+    "panRight": "Sağ",
+    "panAuto": "Oto S/S",
+    "panAutoStop": "Durdur",
+    "panLabel": "Kanal dengesi",
+    "ejectHint": "Hoparlörü aşağı çevirin ve sesi biraz açın. 30 sn sonra durur.",
+    "ejectDone": "Döngü tamamlandı.",
+    "ejectLeft": "{s} sn kaldı",
+    "forkLabel": "Diyapazonlar",
+    "forkStrike": "Vuruş",
+    "forkHold": "Sürekli",
+    "volumeLabel": "Güvenli ses",
+    "volumeHigh": "Yüksek ses — kulağınızı koruyun",
+    "volumeSafe": "Yumuşak sınırlayıcı açık",
+    "meterOff": "Kapalı",
+    "meterWave": "Dalga",
+    "meterSpec": "Spektrum",
+    "meterLabel": "Ekran",
+    "bandSub": "Sub",
+    "bandLow": "Bas",
+    "bandMid": "Orta",
+    "bandHigh": "Tiz",
+    "bandAir": "Hava",
+    "statusIdle": "Hazır",
+    "statusPlaying": "Aktif",
+    "statusDraining": "Titreşim",
+    "statusAudioErr": "Ses engellendi — tekrar basın",
+    "statusNoAudio": "Web Audio desteklenmiyor",
+    "shareTitle": "Bu frekansı paylaş",
+    "shareBtn": "Bağlantı paylaş",
+    "shareCopied": "Bağlantı kopyalandı",
+    "shareFailed": "Aşağıdaki bağlantıyı kopyalayın",
+    "prefsTitle": "Tercihler",
+    "prefDetent": "Kadran tık sesi",
+    "prefWave": "Dalga formu",
+    "waveSine": "Sinüs",
+    "waveTriangle": "Üçgen",
+    "waveSoftSquare": "Yumuşak kare",
+    "prefMeter": "Canlı iz",
+    "prefForkStyle": "Diyapazon modu",
+    "prefRefA4": "Referans A4",
+    "resetDefaults": "Sıfırla",
+    "resetDone": "Varsayılanlar yüklendi",
+    "guideTitle": "Hızlı rehber",
+    "guideFlywheelHtml": "<strong>Metal volan.</strong> Dairesel sürükleyin veya ok tuşlarını kullanın. Bırakınca yumuşakça süzülür.",
+    "guideScenariosHtml": "<strong>Dört mod.</strong> <strong>Tarama</strong> rezonansı bulur, <strong>L / R</strong> kulaklığı dener, <strong>Su at</strong> 30 sn 165 Hz verir, <strong>Diyapazon</strong> A4 = 440 Hz sunar.",
+    "guideSafetyHtml": "<strong>Güvenlik.</strong> Sınırlayıcı ve yumuşak geçişler çıtırtıyı önler. Kulaklıkla düşük seste başlayın.",
+    "guideShortcutsHtml": "<strong>Kısayollar.</strong> <strong>Boşluk</strong> çal/durdur, <strong>← / →</strong> ince ayar, <strong>?</strong> yardım, <strong>Esc</strong> kapat, <strong>Ctrl+S / ⌘S</strong> çevrimdışı.",
+    "errorBanner": "Bir hata oluştu. Ayarları sıfırlayın veya yenileyin.",
+    "errorReset": "Sıfırla ve yenile"
+  },
+  "ar": {
+    "name": "العربية",
+    "appTitle": "قرص الترددات",
+    "appDesc": "مولّد ترددات بقرص معدني دوّار لمسح الرنين، وموازنة السماعات، وطرد الماء، والشوكات الرنانة.",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "otherApps": "تطبيقات TaiOne الأخرى ↗",
+    "otherAppsAria": "تطبيقات TaiOne الأخرى (تفتح في علامة تبويب جديدة)",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "modeLabel": "الوضع",
+    "modeSweep": "مسح",
+    "modeBalance": "يمين/يسار",
+    "modeEject": "طرد الماء",
+    "modeFork": "شوكة رنانة",
+    "play": "تشغيل",
+    "stop": "إيقاف",
+    "ejectStart": "ابدأ 30 ثانية",
+    "ejectStop": "إيقاف",
+    "autoSweep": "مسح تلقائي",
+    "autoSweepStop": "إيقاف",
+    "fineDown": "خفض التردد",
+    "fineUp": "رفع التردد",
+    "dialLabel": "قرص ضبط التردد",
+    "dialHint": "اسحب دائريًا · عجلة · ← / →",
+    "panLeft": "يسار",
+    "panBoth": "الكل",
+    "panRight": "يمين",
+    "panAuto": "تبديل آلي",
+    "panAutoStop": "إيقاف",
+    "panLabel": "توازن القناة",
+    "ejectHint": "وجّه السماعة للأسفل وارفع الصوت قليلًا. يتوقف تلقائيًا خلال 30 ثانية.",
+    "ejectDone": "اكتملت الدورة.",
+    "ejectLeft": "متبقٍ {s} ث",
+    "forkLabel": "الشوكات الرنانة",
+    "forkStrike": "نقرة",
+    "forkHold": "مستمر",
+    "volumeLabel": "مستوى آمن",
+    "volumeHigh": "صوت مرتفع — احمِ سمعك",
+    "volumeSafe": "مُحدِّد لطيف مفعّل",
+    "meterOff": "إيقاف",
+    "meterWave": "موجة",
+    "meterSpec": "طيف",
+    "meterLabel": "العرض",
+    "bandSub": "تحت منخفض",
+    "bandLow": "منخفض",
+    "bandMid": "متوسط",
+    "bandHigh": "مرتفع",
+    "bandAir": "فائق",
+    "statusIdle": "جاهز",
+    "statusPlaying": "نشط",
+    "statusDraining": "نبض",
+    "statusAudioErr": "تم حظر الصوت — اضغط مجددًا",
+    "statusNoAudio": "Web Audio غير مدعوم",
+    "shareTitle": "مشاركة التردد",
+    "shareBtn": "مشاركة الرابط",
+    "shareCopied": "تم نسخ الرابط",
+    "shareFailed": "انسخ الرابط أدناه",
+    "prefsTitle": "التفضيلات",
+    "prefDetent": "نقرات القرص",
+    "prefWave": "شكل الموجة",
+    "waveSine": "جيبية",
+    "waveTriangle": "مثلثية",
+    "waveSoftSquare": "مربعة ناعمة",
+    "prefMeter": "المحلل الحي",
+    "prefForkStyle": "نمط الشوكة",
+    "prefRefA4": "مرجع A4",
+    "resetDefaults": "استعادة الافتراضي",
+    "resetDone": "تمت الاستعادة",
+    "guideTitle": "دليل سريع",
+    "guideFlywheelHtml": "<strong>قرص معدني.</strong> اسحب دائريًا أو استخدم الأسهم، ودعه يدور بعطالة ناعمة.",
+    "guideScenariosHtml": "<strong>أربعة أوضاع.</strong> <strong>مسح</strong> للرنين، <strong>يمين/يسار</strong> للسماعات، <strong>طرد الماء</strong> 165 Hz لمدة 30 ث، <strong>شوكة رنانة</strong> A4 = 440 Hz.",
+    "guideSafetyHtml": "<strong>السلامة.</strong> محدّد ناعم وتلاشٍ يمنعان الطقطقة. ابدأ بصوت منخفض مع سماعات الأذن.",
+    "guideShortcutsHtml": "<strong>الاختصارات.</strong> <strong>مسافة</strong> تشغيل/إيقاف، <strong>← / →</strong> ضبط، <strong>?</strong> مساعدة، <strong>Esc</strong> إغلاق، <strong>Ctrl+S / ⌘S</strong> حفظ.",
+    "errorBanner": "حدث خطأ. أعد الضبط أو أعد التحميل.",
+    "errorReset": "إعادة ضبط وتحديث"
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appTitle": "फ़्रीक्वेंसी डायल",
+    "appDesc": "मेटल फ़्लाईव्हील ट्यूनर: रूम स्वीप, हेडफ़ोन L/R बैलेंस, स्पीकर से पानी निकालना और ट्यूनिंग फ़ोर्क।",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "otherApps": "TaiOne के अन्य ऐप ↗",
+    "otherAppsAria": "TaiOne के अन्य ऐप (नए टैब में खुलता है)",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "modeLabel": "मोड",
+    "modeSweep": "स्वीप",
+    "modeBalance": "L / R",
+    "modeEject": "पानी",
+    "modeFork": "फ़ोर्क",
+    "play": "चलाएँ",
+    "stop": "रोकें",
+    "ejectStart": "30 से. शुरू",
+    "ejectStop": "रोकें",
+    "autoSweep": "ऑटो स्वीप",
+    "autoSweepStop": "रोकें",
+    "fineDown": "आवृत्ति घटाएँ",
+    "fineUp": "आवृत्ति बढ़ाएँ",
+    "dialLabel": "फ़्रीक्वेंसी फ़्लाईव्हील डायल",
+    "dialHint": "गोल घुमाएँ · व्हील · ← / →",
+    "panLeft": "बाएँ",
+    "panBoth": "दोनों",
+    "panRight": "दाएँ",
+    "panAuto": "ऑटो L/R",
+    "panAutoStop": "रोकें",
+    "panLabel": "चैनल बैलेंस",
+    "ejectHint": "स्पीकर नीचे रखें और आवाज़ थोड़ी बढ़ाएँ। 30 सेकंड में बंद होगा।",
+    "ejectDone": "चक्र पूरा हुआ।",
+    "ejectLeft": "{s} से. शेष",
+    "forkLabel": "ट्यूनिंग फ़ोर्क",
+    "forkStrike": "गूँज",
+    "forkHold": "लगातार",
+    "volumeLabel": "सुरक्षित स्तर",
+    "volumeHigh": "तेज़ आवाज़ — कान सुरक्षित रखें",
+    "volumeSafe": "सॉफ़्ट लिमिटर चालू",
+    "meterOff": "बंद",
+    "meterWave": "वेव",
+    "meterSpec": "स्पेक्ट्रम",
+    "meterLabel": "ग्राफ़",
+    "bandSub": "सब",
+    "bandLow": "लो",
+    "bandMid": "मिड",
+    "bandHigh": "हाई",
+    "bandAir": "एयर",
+    "statusIdle": "तैयार",
+    "statusPlaying": "सक्रिय",
+    "statusDraining": "पल्स",
+    "statusAudioErr": "ऑडियो रुका — फिर चलाएँ",
+    "statusNoAudio": "Web Audio उपलब्ध नहीं",
+    "shareTitle": "फ़्रीक्वेंसी साझा करें",
+    "shareBtn": "लिंक साझा करें",
+    "shareCopied": "लिंक कॉपी हुआ",
+    "shareFailed": "नीचे दिया लिंक कॉपी करें",
+    "prefsTitle": "प्राथमिकताएँ",
+    "prefDetent": "डायल क्लिक ध्वनि",
+    "prefWave": "वेवफ़ॉर्म",
+    "waveSine": "साइन",
+    "waveTriangle": "ट्रायंगल",
+    "waveSoftSquare": "हल्का स्क्वेयर",
+    "prefMeter": "लाइव ग्राफ़",
+    "prefForkStyle": "फ़ोर्क मोड",
+    "prefRefA4": "रेफ़रेंस A4",
+    "resetDefaults": "रीसेट करें",
+    "resetDone": "डिफ़ॉल्ट सेट हुए",
+    "guideTitle": "त्वरित गाइड",
+    "guideFlywheelHtml": "<strong>मेटल फ़्लाईव्हील।</strong> डायल को गोल घुमाएँ या तीर कुंजियाँ इस्तेमाल करें।",
+    "guideScenariosHtml": "<strong>चार उपयोग।</strong> <strong>स्वीप</strong>, <strong>L / R</strong>, <strong>पानी</strong> (165 Hz, 30 से.), और <strong>फ़ोर्क</strong> (A4 = 440 Hz)।",
+    "guideSafetyHtml": "<strong>सुरक्षा।</strong> लिमिटर अचानक आवाज़ रोकता है। हेडफ़ोन के साथ धीमे शुरू करें।",
+    "guideShortcutsHtml": "<strong>शॉर्टकट।</strong> <strong>Space</strong> चलाएँ/रोकें, <strong>← / →</strong> समायोजन, <strong>?</strong> सहायता, <strong>Esc</strong> बंद।",
+    "errorBanner": "कुछ गड़बड़ हुई। रीसेट या रीलोड करें।",
+    "errorReset": "रीसेट व रीलोड"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "appTitle": "ফ্রিকোয়েন্সি ডায়াল",
+    "appDesc": "মেটাল ফ্লাইহুইল টিউনার: রুম সুইপ, হেডফোন L/R ব্যালেন্স, স্পিকার পানি বের করা ও টিউনিং ফর্ক।",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "otherApps": "TaiOne-এর অন্যান্য অ্যাপ ↗",
+    "otherAppsAria": "TaiOne-এর অন্যান্য অ্যাপ (নতুন ট্যাবে খুলবে)",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "modeLabel": "মোড",
+    "modeSweep": "সুইপ",
+    "modeBalance": "L / R",
+    "modeEject": "পানি",
+    "modeFork": "ফর্ক",
+    "play": "চালান",
+    "stop": "থামান",
+    "ejectStart": "৩০ সে. শুরু",
+    "ejectStop": "থামান",
+    "autoSweep": "অটো সুইপ",
+    "autoSweepStop": "থামান",
+    "fineDown": "কম্পাঙ্ক কমান",
+    "fineUp": "কম্পাঙ্ক বাড়ান",
+    "dialLabel": "ফ্রিকোয়েন্সি ফ্লাইহুইল ডায়াল",
+    "dialHint": "বৃত্তাকারে ঘোরান · হুইল · ← / →",
+    "panLeft": "বাম",
+    "panBoth": "উভয়",
+    "panRight": "ডান",
+    "panAuto": "অটো L/R",
+    "panAutoStop": "থামান",
+    "panLabel": "চ্যানেল ব্যালেন্স",
+    "ejectHint": "স্পিকার নিচের দিকে রেখে ভলিউম একটু বাড়ান। ৩০ সেকেন্ডে থামবে।",
+    "ejectDone": "চক্র শেষ হয়েছে।",
+    "ejectLeft": "{s} সে. বাকি",
+    "forkLabel": "টিউনিং ফর্ক",
+    "forkStrike": "ধাক্কা",
+    "forkHold": "একটানা",
+    "volumeLabel": "নিরাপদ মাত্রা",
+    "volumeHigh": "বেশি ভলিউম — কান রক্ষা করুন",
+    "volumeSafe": "সফট লিমিটার চালু",
+    "meterOff": "বন্ধ",
+    "meterWave": "ওয়েভ",
+    "meterSpec": "স্পেকট্রাম",
+    "meterLabel": "গ্রাফ",
+    "bandSub": "সাব",
+    "bandLow": "লো",
+    "bandMid": "মিড",
+    "bandHigh": "হাই",
+    "bandAir": "এয়ার",
+    "statusIdle": "প্রস্তুত",
+    "statusPlaying": "চালু",
+    "statusDraining": "পালস",
+    "statusAudioErr": "অডিও বন্ধ — আবার চাপুন",
+    "statusNoAudio": "Web Audio নেই",
+    "shareTitle": "ফ্রিকোয়েন্সি শেয়ার করুন",
+    "shareBtn": "লিংক শেয়ার",
+    "shareCopied": "লিংক কপি হয়েছে",
+    "shareFailed": "নিচের লিংক কপি করুন",
+    "prefsTitle": "পছন্দসমূহ",
+    "prefDetent": "ডায়াল ক্লিক শব্দ",
+    "prefWave": "ওয়েভফর্ম",
+    "waveSine": "সাইন",
+    "waveTriangle": "ট্রায়াঙ্গেল",
+    "waveSoftSquare": "নরম স্কয়ার",
+    "prefMeter": "লাইভ গ্রাফ",
+    "prefForkStyle": "ফর্ক মোড",
+    "prefRefA4": "রেফারেন্স A4",
+    "resetDefaults": "রিসেট করুন",
+    "resetDone": "ডিফল্ট ফিরে এসেছে",
+    "guideTitle": "দ্রুত গাইড",
+    "guideFlywheelHtml": "<strong>মেটাল ফ্লাইহুইল।</strong> ডায়ালটি ঘোরান বা তীর কী ব্যবহার করুন।",
+    "guideScenariosHtml": "<strong>চারটি মোড।</strong> <strong>সুইপ</strong>, <strong>L / R</strong>, <strong>পানি</strong> (165 Hz, ৩০ সে.), ও <strong>ফর্ক</strong> (A4 = 440 Hz)।",
+    "guideSafetyHtml": "<strong>নিরাপত্তা।</strong> লিমিটার পপ শব্দ রোধ করে। হেডফোনে কম ভলিউমে শুরু করুন।",
+    "guideShortcutsHtml": "<strong>শর্টকাট।</strong> <strong>Space</strong> চালান/থামান, <strong>← / →</strong> সমন্বয়, <strong>?</strong> সহায়তা, <strong>Esc</strong> বন্ধ।",
+    "errorBanner": "ত্রুটি হয়েছে। রিসেট বা রিলোড করুন।",
+    "errorReset": "রিসেট ও রিলোড"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "appTitle": "Dial Frekuensi",
+    "appDesc": "Generator audio roda gila logam: sapuan resonansi, uji L/R headphone, keluar air speaker, dan garpu tala.",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "otherApps": "Aplikasi TaiOne lainnya ↗",
+    "otherAppsAria": "Aplikasi TaiOne lainnya (buka di tab baru)",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "modeLabel": "Mode",
+    "modeSweep": "Sapuan",
+    "modeBalance": "L / R",
+    "modeEject": "Kuras",
+    "modeFork": "Tala",
+    "play": "Putar",
+    "stop": "Berhenti",
+    "ejectStart": "Mulai 30 dtk",
+    "ejectStop": "Berhenti",
+    "autoSweep": "Auto",
+    "autoSweepStop": "Berhenti",
+    "fineDown": "Turunkan frekuensi",
+    "fineUp": "Naikkan frekuensi",
+    "dialLabel": "Roda gila frekuensi",
+    "dialHint": "Seret melingkar · Roda · ← / →",
+    "panLeft": "Ki",
+    "panBoth": "Ki+Ka",
+    "panRight": "Ka",
+    "panAuto": "Auto L/R",
+    "panAutoStop": "Henti auto",
+    "panLabel": "Keseimbangan kanal",
+    "ejectHint": "Arahkan speaker ke bawah dan naikkan sedikit volume. Berhenti dalam 30 dtk.",
+    "ejectDone": "Siklus selesai.",
+    "ejectLeft": "Sisa {s} dtk",
+    "forkLabel": "Garpu tala",
+    "forkStrike": "Dentang",
+    "forkHold": "Tahan",
+    "volumeLabel": "Level aman",
+    "volumeHigh": "Volume tinggi — lindungi telinga",
+    "volumeSafe": "Limiter lembut aktif",
+    "meterOff": "Mati",
+    "meterWave": "Gelombang",
+    "meterSpec": "Spektrum",
+    "meterLabel": "Tampilan",
+    "bandSub": "Sub",
+    "bandLow": "Rendah",
+    "bandMid": "Tengah",
+    "bandHigh": "Tinggi",
+    "bandAir": "Udara",
+    "statusIdle": "Siaga",
+    "statusPlaying": "Aktif",
+    "statusDraining": "Pulsa",
+    "statusAudioErr": "Audio diblokir — ketuk Putar lagi",
+    "statusNoAudio": "Web Audio tidak tersedia",
+    "shareTitle": "Bagikan frekuensi",
+    "shareBtn": "Bagikan tautan",
+    "shareCopied": "Tautan disalin",
+    "shareFailed": "Salin tautan di bawah",
+    "prefsTitle": "Preferensi",
+    "prefDetent": "Klik roda gila",
+    "prefWave": "Bentuk gelombang",
+    "waveSine": "Sinus",
+    "waveTriangle": "Segitiga",
+    "waveSoftSquare": "Kotak lembut",
+    "prefMeter": "Grafik langsung",
+    "prefForkStyle": "Mode tala",
+    "prefRefA4": "Referensi A4",
+    "resetDefaults": "Reset default",
+    "resetDone": "Default dipulihkan",
+    "guideTitle": "Panduan cepat",
+    "guideFlywheelHtml": "<strong>Roda gila logam.</strong> Seret melingkar atau gunakan panah untuk putaran halus.",
+    "guideScenariosHtml": "<strong>Empat mode.</strong> <strong>Sapuan</strong>, <strong>L / R</strong>, <strong>Kuras</strong> (165 Hz, 30 dtk), dan <strong>Tala</strong> (A4 = 440 Hz).",
+    "guideSafetyHtml": "<strong>Keamanan.</strong> Limiter mencegah letupan. Mulai pelan dengan headphone.",
+    "guideShortcutsHtml": "<strong>Pintasan.</strong> <strong>Spasi</strong> putar/henti, <strong>← / →</strong> atur, <strong>?</strong> bantuan, <strong>Esc</strong> tutup.",
+    "errorBanner": "Terjadi kesalahan. Reset atau muat ulang.",
+    "errorReset": "Reset & muat ulang"
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appTitle": "Núm Dò Tần Số",
+    "appDesc": "Bộ phát tần số bánh đà kim loại: quét cộng hưởng, cân bằng L/R tai nghe, đẩy nước loa và âm thoa.",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "otherApps": "Ứng dụng khác của TaiOne ↗",
+    "otherAppsAria": "Ứng dụng khác của TaiOne (mở thẻ mới)",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "modeLabel": "Chế độ",
+    "modeSweep": "Quét",
+    "modeBalance": "L / R",
+    "modeEject": "Đẩy nước",
+    "modeFork": "Âm thoa",
+    "play": "Phát",
+    "stop": "Dừng",
+    "ejectStart": "Chạy 30 giây",
+    "ejectStop": "Dừng",
+    "autoSweep": "Tự quét",
+    "autoSweepStop": "Dừng",
+    "fineDown": "Giảm tần số",
+    "fineUp": "Tăng tần số",
+    "dialLabel": "Bánh đà chỉnh tần số",
+    "dialHint": "Kéo tròn · Cuộn · ← / →",
+    "panLeft": "T",
+    "panBoth": "T+P",
+    "panRight": "P",
+    "panAuto": "Tự đổi",
+    "panAutoStop": "Dừng",
+    "panLabel": "Cân bằng kênh",
+    "ejectHint": "Hướng loa xuống dưới và tăng nhẹ âm lượng. Tự dừng sau 30 giây.",
+    "ejectDone": "Đã hoàn tất chu kỳ.",
+    "ejectLeft": "Còn {s} giây",
+    "forkLabel": "Âm thoa",
+    "forkStrike": "Ngân",
+    "forkHold": "Giữ",
+    "volumeLabel": "Mức an toàn",
+    "volumeHigh": "Âm lượng cao — bảo vệ tai",
+    "volumeSafe": "Bộ giới hạn mềm bật",
+    "meterOff": "Tắt",
+    "meterWave": "Sóng",
+    "meterSpec": "Phổ",
+    "meterLabel": "Hiển thị",
+    "bandSub": "Siêu trầm",
+    "bandLow": "Trầm",
+    "bandMid": "Trung",
+    "bandHigh": "Cao",
+    "bandAir": "Thoáng",
+    "statusIdle": "Chờ",
+    "statusPlaying": "Đang phát",
+    "statusDraining": "Xung",
+    "statusAudioErr": "Âm thanh bị chặn — chạm lại",
+    "statusNoAudio": "Không hỗ trợ Web Audio",
+    "shareTitle": "Chia sẻ tần số",
+    "shareBtn": "Chia sẻ liên kết",
+    "shareCopied": "Đã sao chép liên kết",
+    "shareFailed": "Sao chép liên kết bên dưới",
+    "prefsTitle": "Tùy chọn",
+    "prefDetent": "Tiếng khấc núm",
+    "prefWave": "Dạng sóng",
+    "waveSine": "Sin",
+    "waveTriangle": "Tam giác",
+    "waveSoftSquare": "Vuông dịu",
+    "prefMeter": "Đồ thị trực tiếp",
+    "prefForkStyle": "Chế độ âm thoa",
+    "prefRefA4": "Chuẩn A4",
+    "resetDefaults": "Đặt lại",
+    "resetDone": "Đã đặt lại mặc định",
+    "guideTitle": "Hướng dẫn nhanh",
+    "guideFlywheelHtml": "<strong>Bánh đà kim loại.</strong> Kéo vòng tròn hoặc dùng phím mũi tên để quay có quán tính.",
+    "guideScenariosHtml": "<strong>Bốn chế độ.</strong> <strong>Quét</strong>, <strong>L / R</strong>, <strong>Đẩy nước</strong> (165 Hz, 30s) và <strong>Âm thoa</strong> (A4 = 440 Hz).",
+    "guideSafetyHtml": "<strong>An toàn.</strong> Bộ giới hạn giúp tránh tiếng nổ. Bắt đầu nhỏ khi đeo tai nghe.",
+    "guideShortcutsHtml": "<strong>Phím tắt.</strong> <strong>Space</strong> phát/dừng, <strong>← / →</strong> chỉnh, <strong>?</strong> trợ giúp, <strong>Esc</strong> đóng.",
+    "errorBanner": "Đã xảy ra lỗi. Hãy đặt lại hoặc tải lại.",
+    "errorReset": "Đặt lại & tải lại"
+  },
+  "th": {
+    "name": "ไทย",
+    "appTitle": "แป้นหมุนความถี่",
+    "appDesc": "เครื่องกำเนิดความถี่แป้นหมุนโลหะ: กวาดหาความถี่, ทดสอบ L/R หูฟัง, ไล่น้ำลำโพง และส้อมเสียง",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "otherApps": "แอปอื่นของ TaiOne ↗",
+    "otherAppsAria": "แอปอื่นของ TaiOne (เปิดแท็บใหม่)",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "modeLabel": "โหมด",
+    "modeSweep": "กวาด",
+    "modeBalance": "L / R",
+    "modeEject": "ไล่น้ำ",
+    "modeFork": "ส้อมเสียง",
+    "play": "เล่น",
+    "stop": "หยุด",
+    "ejectStart": "เริ่ม 30 วิ",
+    "ejectStop": "หยุด",
+    "autoSweep": "กวาดอัตโนมัติ",
+    "autoSweepStop": "หยุด",
+    "fineDown": "ลดความถี่",
+    "fineUp": "เพิ่มความถี่",
+    "dialLabel": "แป้นหมุนความถี่",
+    "dialHint": "ลากเป็นวง · ล้อเลื่อน · ← / →",
+    "panLeft": "ซ้าย",
+    "panBoth": "คู่",
+    "panRight": "ขวา",
+    "panAuto": "สลับเอง",
+    "panAutoStop": "หยุด",
+    "panLabel": "สมดุลเสียง",
+    "ejectHint": "หันลำโพงลงและเพิ่มระดับเสียงเล็กน้อย จะหยุดเองใน 30 วินาที",
+    "ejectDone": "เสร็จสิ้นรอบการทำงาน",
+    "ejectLeft": "เหลือ {s} วิ",
+    "forkLabel": "ส้อมเสียง",
+    "forkStrike": "กังวาน",
+    "forkHold": "ต่อเนื่อง",
+    "volumeLabel": "ระดับปลอดภัย",
+    "volumeHigh": "เสียงดัง — ถนอมหู",
+    "volumeSafe": "ตัวจำกัดเสียงทำงานอยู่",
+    "meterOff": "ปิด",
+    "meterWave": "คลื่น",
+    "meterSpec": "สเปกตรัม",
+    "meterLabel": "กราฟ",
+    "bandSub": "ซับ",
+    "bandLow": "ทุ้ม",
+    "bandMid": "กลาง",
+    "bandHigh": "แหลม",
+    "bandAir": "ใส",
+    "statusIdle": "พร้อม",
+    "statusPlaying": "กำลังเล่น",
+    "statusDraining": "พัลส์",
+    "statusAudioErr": "เสียงถูกบล็อก — กดเล่นอีกครั้ง",
+    "statusNoAudio": "ไม่รองรับ Web Audio",
+    "shareTitle": "แชร์ความถี่",
+    "shareBtn": "แชร์ลิงก์",
+    "shareCopied": "คัดลอกลิงก์แล้ว",
+    "shareFailed": "คัดลอกลิงก์ด้านล่าง",
+    "prefsTitle": "การตั้งค่า",
+    "prefDetent": "เสียงคลิกแป้นหมุน",
+    "prefWave": "รูปคลื่น",
+    "waveSine": "ไซน์",
+    "waveTriangle": "สามเหลี่ยม",
+    "waveSoftSquare": "สี่เหลี่ยมนุ่ม",
+    "prefMeter": "กราฟสด",
+    "prefForkStyle": "โหมดส้อมเสียง",
+    "prefRefA4": "ค่าอ้างอิง A4",
+    "resetDefaults": "คืนค่าเริ่มต้น",
+    "resetDone": "คืนค่าเริ่มต้นแล้ว",
+    "guideTitle": "คู่มือย่อ",
+    "guideFlywheelHtml": "<strong>แป้นหมุนโลหะ</strong> ลากเป็นวงหรือใช้ปุ่มลูกศรเพื่อให้หมุนนุ่มนวล",
+    "guideScenariosHtml": "<strong>4 โหมด</strong> <strong>กวาด</strong>, <strong>L / R</strong>, <strong>ไล่น้ำ</strong> (165 Hz, 30 วิ), และ <strong>ส้อมเสียง</strong> (A4 = 440 Hz)",
+    "guideSafetyHtml": "<strong>ความปลอดภัย</strong> ตัวจำกัดช่วยป้องกันเสียงกระแทก เริ่มจากเบา ๆ เมื่อใส่หูฟัง",
+    "guideShortcutsHtml": "<strong>ปุ่มลัด</strong> <strong>Space</strong> เล่น/หยุด, <strong>← / →</strong> ปรับ, <strong>?</strong> ช่วยเหลือ, <strong>Esc</strong> ปิด",
+    "errorBanner": "เกิดข้อผิดพลาด กรุณารีเซ็ตหรือโหลดใหม่",
+    "errorReset": "รีเซ็ตและโหลดใหม่"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Pure Web Audio synthesizer with soft-limited safety rail and zero silent keep-alive audio.
+const ToneAudio = (() => {
+  let ctx = null;
+  let masterGain = null;
+  let envGain = null;
+  let pulseGain = null;
+  let panner = null;
+  let limiter = null;
+  let analyser = null;
+  let osc = null;
+  let pulseOsc = null;
+  let pulseScale = null;
+  let suspendTimer = null;
+  let noiseBuffer = null;
+
+  let playing = false;
+  let currentFreq = 440;
+  let currentVol = 0.25;
+  let currentPan = 0;
+  let currentWave = 'sine';
+  let softSquareWave = null;
+  let lastClickAt = 0;
+
+  function isSupported() {
+    return typeof window !== 'undefined' &&
+      Boolean(window.AudioContext || window.webkitAudioContext);
+  }
+
+  function safeGainFor(volume01) {
+    const v = Math.max(0, Math.min(1, Number(volume01) || 0));
+    // Gentle perceptual curve capped at 0.38 linear amplitude before the soft limiter.
+    return Math.pow(v, 1.55) * 0.38;
+  }
+
+  function ensureContext() {
+    if (ctx) return ctx;
+    if (!isSupported()) return null;
+    const Ctor = window.AudioContext || window.webkitAudioContext;
+    ctx = new Ctor();
+
+    envGain = ctx.createGain();
+    envGain.gain.value = 0;
+
+    pulseGain = ctx.createGain();
+    pulseGain.gain.value = 1;
+
+    masterGain = ctx.createGain();
+    masterGain.gain.value = safeGainFor(currentVol);
+
+    limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -10;
+    limiter.knee.value = 12;
+    limiter.ratio.value = 10;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.12;
+
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    analyser.smoothingTimeConstant = 0.78;
+
+    envGain.connect(pulseGain);
+    if (typeof ctx.createStereoPanner === 'function') {
+      panner = ctx.createStereoPanner();
+      panner.pan.value = currentPan;
+      pulseGain.connect(panner);
+      panner.connect(masterGain);
+    } else {
+      pulseGain.connect(masterGain);
+    }
+    masterGain.connect(limiter);
+    limiter.connect(analyser);
+    analyser.connect(ctx.destination);
+
+    // Band-limited warm square wave (harmonics 1, 3, 5, 7) to avoid harsh aliasing.
+    if (typeof ctx.createPeriodicWave === 'function') {
+      const real = new Float32Array(9);
+      const imag = new Float32Array(9);
+      imag[1] = 1.0;
+      imag[3] = 0.28;
+      imag[5] = 0.14;
+      imag[7] = 0.07;
+      softSquareWave = ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+    }
+
+    // Short filtered impulse buffer for flywheel mechanical detent click.
+    const len = Math.max(32, Math.floor(ctx.sampleRate * 0.004));
+    noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
+    const ch = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const decay = Math.exp(-i / (len * 0.24));
+      ch[i] = (Math.random() * 2 - 1) * decay;
+    }
+
+    return ctx;
+  }
+
+  function applyWave(node, waveName) {
+    if (!node) return;
+    if (waveName === 'softSquare' && softSquareWave) {
+      node.setPeriodicWave(softSquareWave);
+    } else if (waveName === 'triangle') {
+      node.type = 'triangle';
+    } else {
+      node.type = 'sine';
+    }
+  }
+
+  function clearOscillator() {
+    if (osc) {
+      try { osc.stop(); } catch {}
+      try { osc.disconnect(); } catch {}
+      osc = null;
+    }
+    if (pulseOsc) {
+      try { pulseOsc.stop(); } catch {}
+      try { pulseOsc.disconnect(); } catch {}
+      pulseOsc = null;
+    }
+    if (pulseScale) {
+      try { pulseScale.disconnect(); } catch {}
+      pulseScale = null;
+    }
+    if (pulseGain && ctx) {
+      pulseGain.gain.cancelScheduledValues(ctx.currentTime);
+      pulseGain.gain.setValueAtTime(1, ctx.currentTime);
+    }
+  }
+
+  async function start(options = {}) {
+    if (suspendTimer) {
+      clearTimeout(suspendTimer);
+      suspendTimer = null;
+    }
+    currentFreq = Math.max(20, Math.min(20000, Number(options.freq) || currentFreq));
+    currentVol = options.volume !== undefined ? options.volume : currentVol;
+    currentPan = options.pan !== undefined ? options.pan : currentPan;
+    currentWave = options.wave || currentWave;
+    const mode = options.mode || 'sweep';
+    const forkStyle = options.forkStyle || 'strike';
+
+    let ac;
+    try {
+      ac = ensureContext();
+    } catch {
+      return { ok: false, reason: 'unavailable' };
+    }
+    if (!ac) return { ok: false, reason: 'unavailable' };
+
+    try {
+      if (ac.state === 'suspended') {
+        await ac.resume();
+      }
+    } catch {
+      return { ok: false, reason: 'blocked' };
+    }
+
+    clearOscillator();
+
+    const now = ac.currentTime;
+    masterGain.gain.cancelScheduledValues(now);
+    masterGain.gain.setValueAtTime(safeGainFor(currentVol), now);
+    if (panner) {
+      panner.pan.cancelScheduledValues(now);
+      panner.pan.setValueAtTime(currentPan, now);
+    }
+
+    osc = ac.createOscillator();
+    osc.frequency.setValueAtTime(currentFreq, now);
+    applyWave(osc, mode === 'eject' ? 'sine' : currentWave);
+    osc.connect(envGain);
+
+    // Low-frequency pulsing modulation for speaker water ejection.
+    if (mode === 'eject') {
+      pulseGain.gain.cancelScheduledValues(now);
+      pulseGain.gain.setValueAtTime(0.65, now);
+      pulseOsc = ac.createOscillator();
+      pulseOsc.type = 'sine';
+      pulseOsc.frequency.setValueAtTime(2.6, now);
+      pulseScale = ac.createGain();
+      pulseScale.gain.setValueAtTime(0.35, now);
+      pulseOsc.connect(pulseScale);
+      pulseScale.connect(pulseGain.gain);
+      pulseOsc.start(now);
+    }
+
+    envGain.gain.cancelScheduledValues(now);
+    envGain.gain.setValueAtTime(0.0001, now);
+
+    if (mode === 'fork' && forkStyle === 'strike') {
+      // Smooth metallic strike with natural ~3.4s exponential decay.
+      envGain.gain.linearRampToValueAtTime(1.0, now + 0.014);
+      envGain.gain.exponentialRampToValueAtTime(0.0005, now + 3.4);
+    } else {
+      envGain.gain.linearRampToValueAtTime(1.0, now + 0.04);
+    }
+
+    osc.start(now);
+    playing = true;
+    return { ok: true };
+  }
+
+  function stop() {
+    playing = false;
+    if (suspendTimer) {
+      clearTimeout(suspendTimer);
+      suspendTimer = null;
+    }
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    try {
+      envGain.gain.cancelScheduledValues(now);
+      envGain.gain.setValueAtTime(Math.max(0.0001, envGain.gain.value), now);
+      envGain.gain.linearRampToValueAtTime(0, now + 0.045);
+    } catch {}
+    suspendTimer = setTimeout(() => {
+      clearOscillator();
+      if (ctx && ctx.state === 'running') {
+        ctx.suspend().catch(() => {});
+      }
+      suspendTimer = null;
+    }, 65);
+  }
+
+  function setFrequency(freq) {
+    currentFreq = Math.max(20, Math.min(20000, Number(freq) || 440));
+    if (osc && ctx) {
+      try {
+        osc.frequency.setTargetAtTime(currentFreq, ctx.currentTime, 0.012);
+      } catch {}
+    }
+  }
+
+  function setVolume(vol01) {
+    currentVol = Math.max(0, Math.min(1, Number(vol01) || 0));
+    if (masterGain && ctx) {
+      try {
+        masterGain.gain.setTargetAtTime(safeGainFor(currentVol), ctx.currentTime, 0.018);
+      } catch {}
+    }
+  }
+
+  function setPan(pan) {
+    currentPan = Math.max(-1, Math.min(1, Number(pan) || 0));
+    if (panner && ctx) {
+      try {
+        panner.pan.setTargetAtTime(currentPan, ctx.currentTime, 0.025);
+      } catch {}
+    }
+  }
+
+  function setWave(waveName) {
+    currentWave = waveName || 'sine';
+    if (osc) {
+      try { applyWave(osc, currentWave); } catch {}
+    }
+  }
+
+  function clickDetent(intensity = 0.5) {
+    // Only emit micro mechanical tick when AudioContext is already unlocked and running.
+    if (!ctx || ctx.state !== 'running' || !noiseBuffer) return;
+    const nowMs = performance.now();
+    if (nowMs - lastClickAt < 22) return;
+    lastClickAt = nowMs;
+
+    try {
+      const tickSource = ctx.createBufferSource();
+      tickSource.buffer = noiseBuffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 1900;
+      filter.Q.value = 2.6;
+      const gain = ctx.createGain();
+      const level = Math.max(0.015, Math.min(0.065, 0.028 + intensity * 0.032));
+      gain.gain.value = level;
+      tickSource.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      tickSource.start();
+    } catch {}
+  }
+
+  function getTimeDomain(buf) {
+    if (!analyser || !playing) return false;
+    try {
+      analyser.getByteTimeDomainData(buf);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function getFrequencyData(buf) {
+    if (!analyser || !playing) return false;
+    try {
+      analyser.getByteFrequencyData(buf);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function dispose() {
+    playing = false;
+    if (suspendTimer) {
+      clearTimeout(suspendTimer);
+      suspendTimer = null;
+    }
+    clearOscillator();
+    if (ctx) {
+      try { ctx.close().catch(() => {}); } catch {}
+      ctx = null;
+    }
+  }
+
+  return {
+    isSupported,
+    start,
+    stop,
+    setFrequency,
+    setVolume,
+    setPan,
+    setWave,
+    clickDetent,
+    getTimeDomain,
+    getFrequencyData,
+    dispose,
+    isPlaying: () => playing
+  };
+})();
+</script>
+<script>
+'use strict';
+
+(() => {
+  const el = id => document.getElementById(id);
+  const STORAGE_KEY = 'tone-wheel.state';
+  const LANG_KEY = 'tone-wheel.language';
+  const SCHEMA_VERSION = 1;
+  const MIN_FREQ = 20;
+  const MAX_FREQ = 20000;
+  const LOG_MIN = Math.log(MIN_FREQ);
+  const LOG_MAX = Math.log(MAX_FREQ);
+  const LOG_SPAN = LOG_MAX - LOG_MIN;
+  const RAD_PER_FULL_SWEEP = Math.PI * 6; // 3 full turns across 20 Hz - 20 kHz
+  const EJECT_DURATION_SEC = 30;
+  const RING_CIRCUMFERENCE = 2 * Math.PI * 133;
+  const PUBLIC_ORIGIN = 'https://peterkuo.github.io/tone-wheel/';
+  const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const DEFAULT_STATE = Object.freeze({
+    schemaVersion: SCHEMA_VERSION,
+    mode: 'sweep',
+    freq: 440,
+    volume: 25,
+    pan: 0,
+    wave: 'sine',
+    detent: true,
+    meter: 'wave',
+    forkStyle: 'strike',
+    refA4: 440
+  });
+
+  // Global error escape hatch (no blank dead screen).
+  const errorBar = el('errorBar');
+  function showFatalError() {
+    if (errorBar) errorBar.hidden = false;
+  }
+  window.addEventListener('error', () => showFatalError());
+  window.addEventListener('unhandledrejection', () => showFatalError());
+  el('errorReset').onclick = () => {
+    try { localStorage.removeItem(STORAGE_KEY); } catch {}
+    try { localStorage.removeItem(LANG_KEY); } catch {}
+    if (errorBar) errorBar.hidden = true;
+    stopPlayback();
+    state = { ...DEFAULT_STATE };
+    ToneAudio.setVolume(state.volume / 100);
+    ToneAudio.setPan(0);
+    ToneAudio.setWave(state.wave);
+    wheelAngle = freqToNorm(state.freq) * RAD_PER_FULL_SWEEP;
+    lastTickBucket = Math.floor(wheelAngle / (Math.PI / 18));
+    updateRotorDOM();
+    updatePrefsDOM();
+    updateVolumeDOM();
+    updatePanDOM();
+    updateMeterDOM();
+    updateModeDOM();
+    showToast(t('resetDone'));
+  };
+
+  // Safe storage helpers (only getItem / setItem / removeItem for archive isolation).
+  function readState() {
+    let raw = null;
+    try { raw = localStorage.getItem(STORAGE_KEY); } catch { return { ...DEFAULT_STATE }; }
+    if (!raw) return { ...DEFAULT_STATE };
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_STATE };
+      return sanitizeState(parsed);
+    } catch {
+      return { ...DEFAULT_STATE };
+    }
+  }
+
+  function sanitizeState(obj) {
+    const modes = ['sweep', 'balance', 'eject', 'fork'];
+    const waves = ['sine', 'triangle', 'softSquare'];
+    const meters = ['wave', 'spec', 'off'];
+    const forkStyles = ['strike', 'hold'];
+    const refs = [440, 432, 442];
+    const mode = modes.includes(obj.mode) ? obj.mode : DEFAULT_STATE.mode;
+    const freqNum = Number(obj.freq);
+    const freq = Number.isFinite(freqNum) ? clampFreq(freqNum) : DEFAULT_STATE.freq;
+    const volNum = Number(obj.volume);
+    const volume = Number.isFinite(volNum) ? Math.max(0, Math.min(100, Math.round(volNum))) : DEFAULT_STATE.volume;
+    const panNum = Number(obj.pan);
+    const pan = [-1, 0, 1].includes(panNum) ? panNum : DEFAULT_STATE.pan;
+    const wave = waves.includes(obj.wave) ? obj.wave : DEFAULT_STATE.wave;
+    const meter = meters.includes(obj.meter) ? obj.meter : DEFAULT_STATE.meter;
+    const forkStyle = forkStyles.includes(obj.forkStyle) ? obj.forkStyle : DEFAULT_STATE.forkStyle;
+    const refNum = Number(obj.refA4);
+    const refA4 = refs.includes(refNum) ? refNum : DEFAULT_STATE.refA4;
+    const detent = typeof obj.detent === 'boolean' ? obj.detent : DEFAULT_STATE.detent;
+    return { schemaVersion: SCHEMA_VERSION, mode, freq, volume, pan, wave, detent, meter, forkStyle, refA4 };
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, schemaVersion: SCHEMA_VERSION }));
+    } catch {}
+  }
+
+  function clampFreq(f) {
+    return Math.max(MIN_FREQ, Math.min(MAX_FREQ, Math.round(f * 100) / 100));
+  }
+
+  function freqToNorm(f) {
+    const c = Math.max(MIN_FREQ, Math.min(MAX_FREQ, f));
+    return (Math.log(c) - LOG_MIN) / LOG_SPAN;
+  }
+
+  function normToFreq(n) {
+    const clamped = Math.max(0, Math.min(1, n));
+    return Math.exp(LOG_MIN + clamped * LOG_SPAN);
+  }
+
+  function formatFreq(f) {
+    if (f >= 1000) return f.toFixed(0);
+    return f.toFixed(1);
+  }
+
+  function freqToNote(freq, refA4) {
+    const midi = 69 + 12 * Math.log2(freq / refA4);
+    const nearest = Math.round(midi);
+    const cents = Math.round((midi - nearest) * 100);
+    const name = NOTE_NAMES[((nearest % 12) + 12) % 12];
+    const octave = Math.floor(nearest / 12) - 1;
+    const sign = cents === 0 ? '±' : cents > 0 ? '+' : '−';
+    return { label: `${name}${octave}`, text: `${name}${octave} ${sign}${Math.abs(cents)}¢` };
+  }
+
+  function bandKeyFor(freq) {
+    if (freq < 60) return 'bandSub';
+    if (freq < 250) return 'bandLow';
+    if (freq < 2000) return 'bandMid';
+    if (freq < 8000) return 'bandHigh';
+    return 'bandAir';
+  }
+
+  function stepForFreq(freq, coarse) {
+    if (freq < 100) return coarse ? 5 : 0.5;
+    if (freq < 500) return coarse ? 10 : 1;
+    if (freq < 2000) return coarse ? 50 : 5;
+    if (freq < 8000) return coarse ? 200 : 20;
+    return coarse ? 500 : 50;
+  }
+
+  // Parse optional URL hash parameters (#mode=fork&freq=440&pan=0&wave=sine).
+  function parseHashOverrides() {
+    if (!location.hash || location.hash.length < 2) return null;
+    const params = new URLSearchParams(location.hash.slice(1));
+    const patch = {};
+    if (params.has('mode')) patch.mode = params.get('mode');
+    if (params.has('freq')) patch.freq = Number(params.get('freq'));
+    if (params.has('pan')) patch.pan = Number(params.get('pan'));
+    if (params.has('wave')) patch.wave = params.get('wave');
+    if (params.has('a4')) patch.refA4 = Number(params.get('a4'));
+    return Object.keys(patch).length ? patch : null;
+  }
+
+  let state = readState();
+  const hashPatch = parseHashOverrides();
+  if (hashPatch) {
+    state = sanitizeState({ ...state, ...hashPatch });
+  }
+
+  // Language setup (shared with webapp-kit convention).
+  const language = el('language');
+  const dialog = document.querySelector('dialog');
+  let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  if (!choice) {
+    try { choice = matchLanguage(localStorage.getItem(LANG_KEY)); } catch {}
+  }
+
+  const versionText = typeof RELEASE === 'string' ? RELEASE + ' · Beta' : 'v001 · Beta';
+  el('version').textContent = versionText;
+  language.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+  function activeLang() {
+    return choice || detectLanguage(navigator.languages, navigator.language);
+  }
+
+  function t(key) {
+    const code = activeLang();
+    return messages[code]?.[key] ?? messages.en[key] ?? key;
+  }
+
+  // Render guide paragraphs using safe DOM parsing (only <strong> tags allowed).
+  function setRichText(node, html) {
+    node.replaceChildren();
+    const parts = String(html || '').split(/(<strong>[\s\S]*?<\/strong>)/g);
+    for (const part of parts) {
+      if (part.startsWith('<strong>') && part.endsWith('</strong>')) {
+        const strong = document.createElement('strong');
+        strong.textContent = part.slice(8, -9);
+        node.append(strong);
+      } else if (part) {
+        node.append(document.createTextNode(part));
+      }
+    }
+  }
+
+  // Runtime status & animation state.
+  let playing = false;
+  let audioErrorKey = '';
+  let autoSweep = false;
+  let autoSweepDir = 1;
+  let autoPan = false;
+  let autoPanTimer = null;
+  let ejectTimerId = null;
+  let ejectEndAt = 0;
+  let forkStopTimer = null;
+  let toastTimer = null;
+
+  // Flywheel physics state.
+  let wheelAngle = freqToNorm(state.freq) * RAD_PER_FULL_SWEEP;
+  let wheelVelocity = 0;
+  let lastTickBucket = Math.floor(wheelAngle / (Math.PI / 18));
+  let dragging = false;
+  let dragPointerId = null;
+  let lastPointerAngle = 0;
+  let lastPointerTime = 0;
+  let rafId = null;
+  let lastFrameTime = 0;
+
+  const prefersReducedMotion = () => {
+    try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
+  };
+
+  function syncBusyFlag() {
+    window.__toneWheelBusy = playing || autoSweep || autoPan || Boolean(ejectTimerId);
+  }
+
+  function showToast(msg) {
+    const toast = el('toast');
+    toast.textContent = msg;
+    toast.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast.hidden = true; }, 1850);
+  }
+
+  // Generate precision SVG radial dial ticks around the flywheel.
+  function buildDialTicks() {
+    const svg = el('dialTicks');
+    const ns = 'http://www.w3.org/2000/svg';
+    svg.replaceChildren();
+    const cx = 140;
+    const cy = 140;
+    const total = 72;
+    for (let i = 0; i < total; i++) {
+      const deg = (i / total) * 360 - 90;
+      const rad = (deg * Math.PI) / 180;
+      const major = i % 6 === 0;
+      const rOut = 136;
+      const rIn = major ? 123 : 129;
+      const line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', (cx + Math.cos(rad) * rIn).toFixed(2));
+      line.setAttribute('y1', (cy + Math.sin(rad) * rIn).toFixed(2));
+      line.setAttribute('x2', (cx + Math.cos(rad) * rOut).toFixed(2));
+      line.setAttribute('y2', (cy + Math.sin(rad) * rOut).toFixed(2));
+      line.setAttribute('stroke', i === 0 ? '#a63d25' : major ? '#4b504c' : '#9c988e');
+      line.setAttribute('stroke-width', i === 0 ? '2.4' : major ? '1.6' : '1');
+      line.setAttribute('stroke-linecap', 'round');
+      svg.append(line);
+    }
+  }
+
+  // Analog sliding vernier scale canvas.
+  const scaleCanvas = el('scaleCanvas');
+  const scaleCtx = scaleCanvas.getContext('2d');
+  const SCALE_MARKS = [20, 30, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 3150, 4000, 6300, 8000, 10000, 16000, 20000];
+
+  function drawScale() {
+    if (!scaleCtx) return;
+    const w = scaleCanvas.width;
+    const h = scaleCanvas.height;
+    scaleCtx.clearRect(0, 0, w, h);
+
+    const centerNorm = freqToNorm(state.freq);
+    const windowSpan = 0.34; // Fraction of full log spectrum visible at once.
+    const xOfNorm = n => ((n - centerNorm) / windowSpan + 0.5) * w;
+
+    // Fine background ticks every 0.01 log-unit.
+    scaleCtx.strokeStyle = '#c8c3b8';
+    scaleCtx.lineWidth = 1;
+    scaleCtx.beginPath();
+    const startN = Math.max(0, Math.floor((centerNorm - windowSpan * 0.55) * 100) / 100);
+    const endN = Math.min(1, centerNorm + windowSpan * 0.55);
+    for (let n = startN; n <= endN; n += 0.01) {
+      const x = Math.round(xOfNorm(n)) + 0.5;
+      scaleCtx.moveTo(x, h - 10);
+      scaleCtx.lineTo(x, h);
+    }
+    scaleCtx.stroke();
+
+    // Labeled octave-ish marks.
+    scaleCtx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    scaleCtx.textAlign = 'center';
+    scaleCtx.textBaseline = 'top';
+    for (const hz of SCALE_MARKS) {
+      const x = xOfNorm(freqToNorm(hz));
+      if (x < -20 || x > w + 20) continue;
+      scaleCtx.strokeStyle = '#5a5f5b';
+      scaleCtx.lineWidth = 1.4;
+      scaleCtx.beginPath();
+      scaleCtx.moveTo(x, h - 18);
+      scaleCtx.lineTo(x, h);
+      scaleCtx.stroke();
+
+      scaleCtx.fillStyle = '#4d524e';
+      const label = hz >= 1000 ? (hz % 1000 === 0 ? (hz / 1000) + 'k' : (hz / 1000).toFixed(1) + 'k') : String(hz);
+      scaleCtx.fillText(label, x, 6);
+    }
+
+    // Center needle indicator.
+    const cx = Math.round(w / 2) + 0.5;
+    scaleCtx.strokeStyle = '#a63d25';
+    scaleCtx.lineWidth = 2.2;
+    scaleCtx.beginPath();
+    scaleCtx.moveTo(cx, 0);
+    scaleCtx.lineTo(cx, h);
+    scaleCtx.stroke();
+
+    scaleCtx.fillStyle = '#a63d25';
+    scaleCtx.beginPath();
+    scaleCtx.moveTo(cx - 5, 0);
+    scaleCtx.lineTo(cx + 5, 0);
+    scaleCtx.lineTo(cx, 7);
+    scaleCtx.closePath();
+    scaleCtx.fill();
+  }
+
+  // Real-time oscilloscope / spectrum trace.
+  const scopeCanvas = el('scopeCanvas');
+  const scopeCtx = scopeCanvas.getContext('2d');
+  const timeBuf = new Uint8Array(512);
+  const freqBuf = new Uint8Array(512);
+  let simPhase = 0;
+
+  function drawScope(dt) {
+    if (!scopeCtx) return;
+    const w = scopeCanvas.width;
+    const h = scopeCanvas.height;
+    scopeCtx.clearRect(0, 0, w, h);
+
+    // Subtle center baseline.
+    scopeCtx.strokeStyle = '#d3cec2';
+    scopeCtx.lineWidth = 1;
+    scopeCtx.beginPath();
+    scopeCtx.moveTo(0, h / 2);
+    scopeCtx.lineTo(w, h / 2);
+    scopeCtx.stroke();
+
+    scopeCanvas.classList.toggle('is-off', state.meter === 'off');
+    if (state.meter === 'off' || !playing) return;
+
+    if (state.meter === 'spec') {
+      const hasData = ToneAudio.getFrequencyData(freqBuf);
+      const bars = 40;
+      const step = w / bars;
+      scopeCtx.fillStyle = state.mode === 'eject' ? '#a63d25' : '#2e5d47';
+      if (hasData) {
+        for (let i = 0; i < bars; i++) {
+          const idx = Math.min(freqBuf.length - 1, Math.floor(Math.pow(i / bars, 1.8) * 180));
+          const mag = (freqBuf[idx] / 255) * (h - 10);
+          scopeCtx.fillRect(i * step + 2, h - 4 - mag, Math.max(2, step - 4), Math.max(2, mag));
+        }
+      } else {
+        const target = Math.floor(freqToNorm(state.freq) * (bars - 1));
+        for (let i = 0; i < bars; i++) {
+          const dist = Math.abs(i - target);
+          const mag = Math.max(2, Math.exp(-dist * dist * 0.25) * (h - 14) * (0.35 + state.volume / 160));
+          scopeCtx.fillRect(i * step + 2, h - 4 - mag, Math.max(2, step - 4), mag);
+        }
+      }
+      return;
+    }
+
+    const hasWave = ToneAudio.getTimeDomain(timeBuf);
+    scopeCtx.strokeStyle = state.mode === 'eject' ? '#a63d25' : '#222624';
+    scopeCtx.lineWidth = 1.8;
+    scopeCtx.beginPath();
+
+    if (hasWave) {
+      let maxDev = 0;
+      for (let i = 0; i < timeBuf.length; i++) maxDev = Math.max(maxDev, Math.abs(timeBuf[i] - 128));
+      if (maxDev > 1) {
+        for (let i = 0; i < timeBuf.length; i++) {
+          const x = (i / (timeBuf.length - 1)) * w;
+          const y = h / 2 + ((timeBuf[i] - 128) / 128) * (h * 0.42);
+          if (i === 0) scopeCtx.moveTo(x, y);
+          else scopeCtx.lineTo(x, y);
+        }
+        scopeCtx.stroke();
+        return;
+      }
+    }
+
+    // Fallback smooth mathematical waveform when browser AudioContext is muted in headless tests.
+    simPhase += dt * Math.min(24, 3 + freqToNorm(state.freq) * 18);
+    const amp = (h * 0.34) * Math.max(0.18, state.volume / 100);
+    const cycles = 2 + freqToNorm(state.freq) * 8;
+    for (let x = 0; x <= w; x += 2) {
+      const p = (x / w) * cycles * Math.PI * 2 + simPhase;
+      let yNorm = Math.sin(p);
+      if (state.wave === 'triangle') yNorm = (2 / Math.PI) * Math.asin(Math.sin(p));
+      else if (state.wave === 'softSquare') yNorm = Math.sin(p) * 0.8 + Math.sin(3 * p) * 0.25;
+      const y = h / 2 + yNorm * amp;
+      if (x === 0) scopeCtx.moveTo(x, y);
+      else scopeCtx.lineTo(x, y);
+    }
+    scopeCtx.stroke();
+  }
+
+  function updateRotorDOM() {
+    el('flywheelRotor').style.transform = `rotate(${((wheelAngle * 180) / Math.PI).toFixed(2)}deg)`;
+  }
+
+  function updateReadoutDOM() {
+    const fStr = formatFreq(state.freq);
+    el('freqValue').textContent = fStr;
+    el('bandTag').textContent = t(bandKeyFor(state.freq));
+    el('noteReadout').textContent = freqToNote(state.freq, state.refA4).text;
+
+    const slider = el('flywheel');
+    slider.setAttribute('aria-valuenow', String(Math.round(state.freq)));
+    slider.setAttribute('aria-valuetext', `${fStr} Hz`);
+
+    const modeNameKey = {
+      sweep: 'modeSweep',
+      balance: 'modeBalance',
+      eject: 'modeEject',
+      fork: 'modeFork'
+    }[state.mode];
+    el('sharePreview').textContent = `${fStr} Hz · ${t(modeNameKey)}`;
+
+    for (const btn of document.querySelectorAll('#forkGrid button, .quick-bands button')) {
+      const bf = Number(btn.dataset.freq);
+      btn.setAttribute('aria-pressed', String(Math.abs(state.freq - bf) < 0.6));
+    }
+    drawScale();
+  }
+
+  function updateStatusDOM() {
+    const badge = el('statusBadge');
+    const txt = el('statusText');
+    if (audioErrorKey) {
+      badge.dataset.state = 'error';
+      txt.textContent = t(audioErrorKey);
+    } else if (playing && state.mode === 'eject') {
+      badge.dataset.state = 'draining';
+      txt.textContent = t('statusDraining');
+    } else if (playing) {
+      badge.dataset.state = 'playing';
+      txt.textContent = t('statusPlaying');
+    } else {
+      badge.dataset.state = 'idle';
+      txt.textContent = t('statusIdle');
+    }
+
+    const playBtn = el('playBtn');
+    playBtn.setAttribute('aria-pressed', String(playing));
+    el('playGlyphPlay').hidden = playing;
+    el('playGlyphStop').hidden = !playing;
+    if (state.mode === 'eject') {
+      el('playLabel').textContent = t(playing ? 'ejectStop' : 'ejectStart');
+    } else {
+      el('playLabel').textContent = t(playing ? 'stop' : 'play');
+    }
+
+    el('autoSweepBtn').setAttribute('aria-pressed', String(autoSweep));
+    el('autoSweepBtn').textContent = t(autoSweep ? 'autoSweepStop' : 'autoSweep');
+    el('panAutoBtn').setAttribute('aria-pressed', String(autoPan));
+    el('panAutoBtn').textContent = t(autoPan ? 'panAutoStop' : 'panAuto');
+    syncBusyFlag();
+  }
+
+  function updateModeDOM() {
+    const modeMap = {
+      sweep: 'modeSweep',
+      balance: 'modeBalance',
+      eject: 'modeEject',
+      fork: 'modeFork'
+    };
+    for (const [m, id] of Object.entries(modeMap)) {
+      el(id).setAttribute('aria-pressed', String(m === state.mode));
+    }
+    el('panelSweep').hidden = state.mode !== 'sweep';
+    el('panelBalance').hidden = state.mode !== 'balance';
+    el('panelEject').hidden = state.mode !== 'eject';
+    el('panelFork').hidden = state.mode !== 'fork';
+    el('ejectRing').hidden = state.mode !== 'eject';
+    el('ejectTimer').hidden = state.mode !== 'eject';
+    updateStatusDOM();
+    updateReadoutDOM();
+  }
+
+  function updatePanDOM() {
+    for (const btn of document.querySelectorAll('.pan-group button')) {
+      btn.setAttribute('aria-pressed', String(Number(btn.dataset.pan) === state.pan));
+    }
+  }
+
+  function updateMeterDOM() {
+    el('meterWave').setAttribute('aria-pressed', String(state.meter === 'wave'));
+    el('meterSpec').setAttribute('aria-pressed', String(state.meter === 'spec'));
+    el('meterOff').setAttribute('aria-pressed', String(state.meter === 'off'));
+    drawScope(0.016);
+  }
+
+  function updateVolumeDOM() {
+    el('volumeSlider').value = String(state.volume);
+    el('volumePct').textContent = `${state.volume}%`;
+    const warn = el('volumeWarn');
+    const high = state.volume >= 70;
+    warn.classList.toggle('is-high', high);
+    warn.textContent = t(high ? 'volumeHigh' : 'volumeSafe');
+  }
+
+  function updatePrefsDOM() {
+    el('prefDetent').checked = state.detent;
+    el('prefWave').value = state.wave;
+    el('prefForkStyle').value = state.forkStyle;
+    el('prefRefA4').value = String(state.refA4);
+  }
+
+  function updateEjectProgress(remainingSec) {
+    const pct = Math.max(0, Math.min(1, 1 - remainingSec / EJECT_DURATION_SEC));
+    el('ejectBar').style.width = `${(pct * 100).toFixed(1)}%`;
+    el('ejectRingArc').style.strokeDashoffset = (RING_CIRCUMFERENCE * (1 - pct)).toFixed(2);
+    const s = Math.max(0, Math.ceil(remainingSec));
+    el('ejectTimer').textContent = t('ejectLeft').replace('{s}', String(s));
+  }
+
+  function setFreq(nextFreq, opts = {}) {
+    state.freq = clampFreq(nextFreq);
+    if (!opts.keepAngle) {
+      wheelAngle = freqToNorm(state.freq) * RAD_PER_FULL_SWEEP;
+      lastTickBucket = Math.floor(wheelAngle / (Math.PI / 18));
+      updateRotorDOM();
+    }
+    ToneAudio.setFrequency(state.freq);
+    updateReadoutDOM();
+    if (!opts.skipSave) saveState();
+  }
+
+  function stopAutoSweep() {
+    autoSweep = false;
+  }
+
+  function stopAutoPan() {
+    autoPan = false;
+    if (autoPanTimer) {
+      clearInterval(autoPanTimer);
+      autoPanTimer = null;
+    }
+  }
+
+  function stopEjectTimer() {
+    if (ejectTimerId) {
+      clearInterval(ejectTimerId);
+      ejectTimerId = null;
+    }
+    el('ejectBar').style.width = '0%';
+    el('ejectRingArc').style.strokeDashoffset = String(RING_CIRCUMFERENCE);
+    el('ejectTimer').textContent = `${EJECT_DURATION_SEC}s`;
+  }
+
+  function clearForkTimer() {
+    if (forkStopTimer) {
+      clearTimeout(forkStopTimer);
+      forkStopTimer = null;
+    }
+  }
+
+  function stopPlayback() {
+    playing = false;
+    audioErrorKey = '';
+    clearForkTimer();
+    stopAutoSweep();
+    stopAutoPan();
+    stopEjectTimer();
+    ToneAudio.stop();
+    updateStatusDOM();
+    drawScope(0.016);
+  }
+
+  async function startPlayback() {
+    clearForkTimer();
+    audioErrorKey = '';
+    const effectivePan = state.mode === 'balance' ? state.pan : 0;
+    const res = await ToneAudio.start({
+      freq: state.freq,
+      volume: state.volume / 100,
+      pan: effectivePan,
+      wave: state.wave,
+      mode: state.mode,
+      forkStyle: state.forkStyle
+    });
+    if (!res.ok) {
+      playing = false;
+      audioErrorKey = res.reason === 'unavailable' ? 'statusNoAudio' : 'statusAudioErr';
+      updateStatusDOM();
+      return;
+    }
+    playing = true;
+    if (state.mode === 'eject') {
+      ejectEndAt = Date.now() + EJECT_DURATION_SEC * 1000;
+      updateEjectProgress(EJECT_DURATION_SEC);
+      ejectTimerId = setInterval(() => {
+        const left = (ejectEndAt - Date.now()) / 1000;
+        if (left <= 0) {
+          stopPlayback();
+          showToast(t('ejectDone'));
+          return;
+        }
+        updateEjectProgress(left);
+      }, 100);
+    } else if (state.mode === 'fork' && state.forkStyle === 'strike') {
+      forkStopTimer = setTimeout(() => {
+        if (playing && state.mode === 'fork' && state.forkStyle === 'strike') {
+          stopPlayback();
+        }
+      }, 3450);
+    }
+    updateStatusDOM();
+    ensureLoop();
+  }
+
+  function togglePlayback() {
+    if (playing) stopPlayback();
+    else startPlayback();
+  }
+
+  // Animation loop: flywheel inertia + auto-sweep + live oscilloscope.
+  function ensureLoop() {
+    if (rafId !== null || document.hidden) return;
+    lastFrameTime = performance.now();
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function tick(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+    lastFrameTime = now;
+    let keepRunning = false;
+
+    if (!dragging && Math.abs(wheelVelocity) > 0.015 && !prefersReducedMotion()) {
+      wheelAngle += wheelVelocity * dt;
+      wheelVelocity *= Math.pow(0.08, dt); // Smooth weighted brass flywheel damping.
+      const norm = wheelAngle / RAD_PER_FULL_SWEEP;
+      if (norm <= 0) {
+        wheelAngle = 0;
+        wheelVelocity = 0;
+      } else if (norm >= 1) {
+        wheelAngle = RAD_PER_FULL_SWEEP;
+        wheelVelocity = 0;
+      }
+      applyAngleChange(wheelAngle, Math.min(1, Math.abs(wheelVelocity) / 8), true);
+      keepRunning = true;
+    } else if (!dragging && Math.abs(wheelVelocity) > 0) {
+      wheelVelocity = 0;
+      saveState();
+    }
+
+    if (autoSweep && playing) {
+      let norm = freqToNorm(state.freq) + autoSweepDir * dt * 0.055;
+      if (norm >= 1) { norm = 1; autoSweepDir = -1; }
+      else if (norm <= 0) { norm = 0; autoSweepDir = 1; }
+      setFreq(normToFreq(norm), { skipSave: true });
+      keepRunning = true;
+    }
+
+    if (playing && state.meter !== 'off') {
+      drawScope(dt);
+      keepRunning = true;
+    }
+
+    if (keepRunning && !document.hidden) {
+      rafId = requestAnimationFrame(tick);
+    } else {
+      rafId = null;
+      if (!dragging && Math.abs(wheelVelocity) <= 0.015) saveState();
+    }
+  }
+
+  function applyAngleChange(angle, speedNorm, skipSave) {
+    const clampedAngle = Math.max(0, Math.min(RAD_PER_FULL_SWEEP, angle));
+    wheelAngle = clampedAngle;
+    const bucket = Math.floor(clampedAngle / (Math.PI / 18));
+    if (bucket !== lastTickBucket) {
+      lastTickBucket = bucket;
+      if (state.detent) ToneAudio.clickDetent(speedNorm);
+    }
+    updateRotorDOM();
+    setFreq(normToFreq(clampedAngle / RAD_PER_FULL_SWEEP), { keepAngle: true, skipSave });
+  }
+
+  // Flywheel pointer drag physics.
+  const flywheel = el('flywheel');
+  function pointerAngle(ev) {
+    const rect = flywheel.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    return Math.atan2(ev.clientY - cy, ev.clientX - cx);
+  }
+
+  flywheel.addEventListener('pointerdown', ev => {
+    if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+    dragging = true;
+    dragPointerId = ev.pointerId;
+    wheelVelocity = 0;
+    lastPointerAngle = pointerAngle(ev);
+    lastPointerTime = performance.now();
+    flywheel.classList.add('is-dragging');
+    try { flywheel.setPointerCapture(ev.pointerId); } catch {}
+    if (autoSweep) stopAutoSweep();
+    ev.preventDefault();
+  });
+
+  flywheel.addEventListener('pointermove', ev => {
+    if (!dragging || ev.pointerId !== dragPointerId) return;
+    const ang = pointerAngle(ev);
+    let delta = ang - lastPointerAngle;
+    if (delta > Math.PI) delta -= Math.PI * 2;
+    if (delta < -Math.PI) delta += Math.PI * 2;
+    const now = performance.now();
+    const dt = Math.max(0.008, (now - lastPointerTime) / 1000);
+    lastPointerAngle = ang;
+    lastPointerTime = now;
+
+    if (!prefersReducedMotion()) {
+      const instVel = delta / dt;
+      wheelVelocity = wheelVelocity * 0.4 + Math.max(-14, Math.min(14, instVel)) * 0.6;
+    }
+    applyAngleChange(wheelAngle + delta, Math.min(1, Math.abs(delta) * 4), true);
+  });
+
+  function endDrag(ev) {
+    if (!dragging || (ev && ev.pointerId !== dragPointerId)) return;
+    dragging = false;
+    dragPointerId = null;
+    flywheel.classList.remove('is-dragging');
+    if (Math.abs(wheelVelocity) > 0.12 && !prefersReducedMotion()) {
+      ensureLoop();
+    } else {
+      wheelVelocity = 0;
+      saveState();
+    }
+  }
+  flywheel.addEventListener('pointerup', endDrag);
+  flywheel.addEventListener('pointercancel', endDrag);
+
+  flywheel.addEventListener('wheel', ev => {
+    ev.preventDefault();
+    const delta = (-ev.deltaY * 0.0022);
+    applyAngleChange(wheelAngle + delta, 0.45, false);
+  }, { passive: false });
+
+  flywheel.addEventListener('keydown', ev => {
+    if (ev.key === 'ArrowRight' || ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      setFreq(state.freq + stepForFreq(state.freq, ev.shiftKey));
+    } else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowDown') {
+      ev.preventDefault();
+      setFreq(state.freq - stepForFreq(state.freq, ev.shiftKey));
+    }
+  });
+
+  // Control bindings.
+  el('fineDown').onclick = ev => {
+    stopAutoSweep();
+    setFreq(state.freq - stepForFreq(state.freq, ev.shiftKey));
+    if (state.detent) ToneAudio.clickDetent(0.5);
+  };
+  el('fineUp').onclick = ev => {
+    stopAutoSweep();
+    setFreq(state.freq + stepForFreq(state.freq, ev.shiftKey));
+    if (state.detent) ToneAudio.clickDetent(0.5);
+  };
+
+  el('playBtn').onclick = () => togglePlayback();
+
+  el('volumeSlider').oninput = () => {
+    state.volume = Math.max(0, Math.min(100, Number(el('volumeSlider').value) || 0));
+    ToneAudio.setVolume(state.volume / 100);
+    updateVolumeDOM();
+    saveState();
+  };
+
+  for (const btn of document.querySelectorAll('.mode-btn')) {
+    btn.onclick = () => {
+      const next = btn.dataset.mode;
+      if (state.mode === next) return;
+      stopPlayback();
+      state.mode = next;
+      if (next === 'eject') setFreq(165, { skipSave: true });
+      else if (next === 'balance' && (state.freq < 100 || state.freq > 4000)) setFreq(440, { skipSave: true });
+      else if (next === 'fork') setFreq(state.refA4, { skipSave: true });
+      ToneAudio.setPan(next === 'balance' ? state.pan : 0);
+      saveState();
+      updateModeDOM();
+    };
+  }
+
+  el('autoSweepBtn').onclick = () => {
+    if (autoSweep) {
+      stopAutoSweep();
+      updateStatusDOM();
+    } else {
+      autoSweep = true;
+      autoSweepDir = state.freq >= 18000 ? -1 : 1;
+      if (!playing) startPlayback();
+      else { updateStatusDOM(); ensureLoop(); }
+    }
+  };
+
+  for (const btn of document.querySelectorAll('.quick-bands button')) {
+    btn.onclick = () => {
+      stopAutoSweep();
+      setFreq(Number(btn.dataset.freq));
+      if (state.detent) ToneAudio.clickDetent(0.6);
+    };
+  }
+
+  for (const btn of document.querySelectorAll('.pan-group button')) {
+    btn.onclick = () => {
+      stopAutoPan();
+      state.pan = Number(btn.dataset.pan);
+      ToneAudio.setPan(state.pan);
+      updatePanDOM();
+      saveState();
+      updateStatusDOM();
+    };
+  }
+
+  el('panAutoBtn').onclick = () => {
+    if (autoPan) {
+      stopAutoPan();
+      updateStatusDOM();
+      return;
+    }
+    autoPan = true;
+    state.pan = -1;
+    ToneAudio.setPan(-1);
+    updatePanDOM();
+    if (!playing) startPlayback();
+    autoPanTimer = setInterval(() => {
+      state.pan = state.pan < 0 ? 1 : -1;
+      ToneAudio.setPan(state.pan);
+      updatePanDOM();
+    }, 1800);
+    updateStatusDOM();
+  };
+
+  for (const btn of document.querySelectorAll('#forkGrid button')) {
+    btn.onclick = () => {
+      const f = Number(btn.dataset.freq);
+      setFreq(f);
+      if (state.mode === 'fork') startPlayback();
+    };
+  }
+
+  el('meterWave').onclick = () => { state.meter = 'wave'; saveState(); updateMeterDOM(); ensureLoop(); };
+  el('meterSpec').onclick = () => { state.meter = 'spec'; saveState(); updateMeterDOM(); ensureLoop(); };
+  el('meterOff').onclick = () => { state.meter = 'off'; saveState(); updateMeterDOM(); };
+
+  // Preferences inside Help dialog.
+  el('prefDetent').onchange = () => { state.detent = el('prefDetent').checked; saveState(); };
+  el('prefWave').onchange = () => {
+    state.wave = el('prefWave').value;
+    ToneAudio.setWave(state.wave);
+    saveState();
+  };
+  el('prefForkStyle').onchange = () => { state.forkStyle = el('prefForkStyle').value; saveState(); };
+  el('prefRefA4').onchange = () => {
+    state.refA4 = Number(el('prefRefA4').value) || 440;
+    el('forkA440').setAttribute('aria-pressed', String(Math.abs(state.freq - 440) < 0.6));
+    updateReadoutDOM();
+    saveState();
+  };
+  el('resetDefaults').onclick = () => {
+    stopPlayback();
+    state = { ...DEFAULT_STATE };
+    ToneAudio.setVolume(state.volume / 100);
+    ToneAudio.setPan(0);
+    ToneAudio.setWave(state.wave);
+    wheelAngle = freqToNorm(state.freq) * RAD_PER_FULL_SWEEP;
+    lastTickBucket = Math.floor(wheelAngle / (Math.PI / 18));
+    updateRotorDOM();
+    updatePrefsDOM();
+    updateVolumeDOM();
+    updatePanDOM();
+    updateMeterDOM();
+    updateModeDOM();
+    saveState();
+    showToast(t('resetDone'));
+  };
+
+  // R053 Share button inside Help dialog top.
+  function buildShareUrl() {
+    const base = location.protocol === 'file:' ? PUBLIC_ORIGIN : (location.origin + location.pathname);
+    const params = new URLSearchParams();
+    params.set('mode', state.mode);
+    params.set('freq', String(Math.round(state.freq * 10) / 10));
+    if (state.mode === 'balance') params.set('pan', String(state.pan));
+    if (state.wave !== 'sine') params.set('wave', state.wave);
+    if (state.refA4 !== 440) params.set('a4', String(state.refA4));
+    return base + '#' + params.toString();
+  }
+
+  el('shareBtn').onclick = async () => {
+    const url = buildShareUrl();
+    const fallback = el('shareFallback');
+    fallback.value = url;
+    if (navigator.share && location.protocol !== 'file:') {
+      try {
+        await navigator.share({ title: t('appTitle'), text: `${formatFreq(state.freq)} Hz`, url });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(url);
+        fallback.hidden = true;
+        showToast(t('shareCopied'));
+        return;
+      }
+    } catch {}
+    fallback.hidden = false;
+    fallback.select();
+    showToast(t('shareFailed'));
+  };
+
+  // Help dialog & global shortcuts.
+  el('help').onclick = () => {
+    el('shareFallback').hidden = true;
+    dialog.showModal();
+  };
+  el('close').onclick = () => dialog.close();
+  dialog.addEventListener('click', ev => {
+    if (ev.target === dialog) dialog.close();
+  });
+
+  document.addEventListener('keydown', ev => {
+    if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const tag = (ev.target && ev.target.tagName) || '';
+    const typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+    if (ev.key === 'Escape' && dialog.open) {
+      dialog.close();
+      return;
+    }
+    if (typing) return;
+    if (ev.key === '?' || (ev.key === '/' && ev.shiftKey)) {
+      ev.preventDefault();
+      if (!dialog.open) dialog.showModal();
+    } else if (ev.key === ' ' && !dialog.open) {
+      if (tag === 'BUTTON' || tag === 'A') return;
+      ev.preventDefault();
+      togglePlayback();
+    } else if ((ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && !dialog.open && ev.target !== flywheel) {
+      ev.preventDefault();
+      const sign = ev.key === 'ArrowRight' ? 1 : -1;
+      setFreq(state.freq + sign * stepForFreq(state.freq, ev.shiftKey));
+    }
+  });
+
+  // Translation & dynamic meta/title updates.
+  function translate() {
+    const code = activeLang();
+    const dict = messages[code];
+    document.documentElement.lang = code;
+    document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+    document.title = dict.appTitle;
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc && dict.appDesc) metaDesc.setAttribute('content', dict.appDesc);
+    language.options[0].textContent = dict.auto;
+    language.value = choice || 'auto';
+    el('language').setAttribute('aria-label', dict.language);
+    el('help').setAttribute('aria-label', dict.help);
+    el('close').setAttribute('aria-label', dict.close);
+    el('fineDown').setAttribute('aria-label', dict.fineDown);
+    el('fineUp').setAttribute('aria-label', dict.fineUp);
+    el('flywheel').setAttribute('aria-label', dict.dialLabel);
+    el('otherApps').setAttribute('aria-label', dict.otherAppsAria);
+    for (const node of document.querySelectorAll('[data-aria]')) {
+      const k = node.dataset.aria;
+      if (dict[k]) node.setAttribute('aria-label', dict[k]);
+    }
+    for (const node of document.querySelectorAll('[data-text]')) {
+      const k = node.dataset.text;
+      if (dict[k] !== undefined) node.textContent = dict[k];
+    }
+    for (const node of document.querySelectorAll('[data-html]')) {
+      const k = node.dataset.html;
+      if (dict[k] !== undefined) setRichText(node, dict[k]);
+    }
+    updateModeDOM();
+    updateVolumeDOM();
+  }
+
+  language.onchange = () => {
+    choice = matchLanguage(language.value);
+    try {
+      if (choice) localStorage.setItem(LANG_KEY, choice);
+      else localStorage.removeItem(LANG_KEY);
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    translate();
+  };
+  window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+  // Apply deep-link hash updates even when navigating within the same document.
+  window.addEventListener('hashchange', () => {
+    const patch = parseHashOverrides();
+    if (!patch) return;
+    stopPlayback();
+    state = sanitizeState({ ...state, ...patch });
+    ToneAudio.setPan(state.mode === 'balance' ? state.pan : 0);
+    ToneAudio.setWave(state.wave);
+    wheelAngle = freqToNorm(state.freq) * RAD_PER_FULL_SWEEP;
+    lastTickBucket = Math.floor(wheelAngle / (Math.PI / 18));
+    updateRotorDOM();
+    updatePrefsDOM();
+    updatePanDOM();
+    updateModeDOM();
+  });
+
+  // Pause animation loops in background and stop active drain cycle safely.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      if (state.mode === 'eject' && playing) stopPlayback();
+    } else if (playing) {
+      ensureLoop();
+    }
+  });
+
+  window.addEventListener('pagehide', () => {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    ToneAudio.dispose();
+  });
+
+  // Initial render.
+  buildDialTicks();
+  updateRotorDOM();
+  updatePrefsDOM();
+  updatePanDOM();
+  updateMeterDOM();
+  translate();
+  drawScope(0.016);
+})();
+</script>
+</body>
+</html>

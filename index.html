@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#eceae4">
+  <meta name="description" content="Tone Wheel — a precision metal flywheel audio frequency tuner for room sweeps, headphone balance, speaker water eject, and tuning forks.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Tone Wheel">
+  <meta property="og:description" content="Precision metal flywheel audio frequency tuner for room sweeps, headphone balance, speaker water eject, and tuning forks.">
+  <title>Tone Wheel</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./audio.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div id="errorBar" class="error-bar" role="alert" hidden>
+    <span data-text="errorBanner">Something went wrong. Reset settings or reload to recover.</span>
+    <button id="errorReset" type="button" data-text="errorReset">Reset &amp; reload</button>
+  </div>
+  <main class="chassis">
+    <header class="topbar">
+      <div class="title-group">
+        <strong id="appName" data-text="appTitle">Tone Wheel</strong>
+        <span id="versionWrap" class="version-wrap" dir="ltr"><span id="version">v001 · Beta</span> <span class="author-tag">by TaiOne</span></span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <section class="readout-panel" aria-label="Frequency readout">
+        <div class="meter-window">
+          <div class="meter-top">
+            <span id="statusBadge" class="status-badge" data-state="idle">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="statusText" data-text="statusIdle">Standby</span>
+            </span>
+            <span id="bandTag" class="band-tag" dir="ltr">A4</span>
+            <div class="meter-tabs" role="group" data-aria="meterLabel" aria-label="Display trace">
+              <button id="meterWave" type="button" class="mini-tab" aria-pressed="true" data-text="meterWave">Wave</button>
+              <button id="meterSpec" type="button" class="mini-tab" aria-pressed="false" data-text="meterSpec">Spec</button>
+              <button id="meterOff" type="button" class="mini-tab" aria-pressed="false" data-text="meterOff">Off</button>
+            </div>
+          </div>
+
+          <div class="freq-row" dir="ltr">
+            <button id="fineDown" type="button" class="nudge-btn" aria-label="Lower frequency">−</button>
+            <output id="freqValue" class="freq-value" aria-live="polite">440.0</output>
+            <span class="freq-unit">Hz</span>
+            <button id="fineUp" type="button" class="nudge-btn" aria-label="Raise frequency">+</button>
+          </div>
+
+          <div class="meta-row" dir="ltr">
+            <span id="noteReadout" class="note-readout">A4 ±0¢</span>
+            <span id="ejectTimer" class="eject-timer" hidden>30s</span>
+          </div>
+
+          <div class="canvas-stack">
+            <canvas id="scopeCanvas" class="scope-canvas" width="520" height="64" aria-hidden="true"></canvas>
+            <canvas id="scaleCanvas" class="scale-canvas" width="520" height="44" aria-hidden="true"></canvas>
+          </div>
+        </div>
+
+        <nav class="mode-strip" role="group" data-aria="modeLabel" aria-label="Scenario">
+          <button id="modeSweep" type="button" class="mode-btn" data-mode="sweep" aria-pressed="true" data-text="modeSweep">Sweep</button>
+          <button id="modeBalance" type="button" class="mode-btn" data-mode="balance" aria-pressed="false" data-text="modeBalance">L / R</button>
+          <button id="modeEject" type="button" class="mode-btn" data-mode="eject" aria-pressed="false" data-text="modeEject">Drain</button>
+          <button id="modeFork" type="button" class="mode-btn" data-mode="fork" aria-pressed="false" data-text="modeFork">Fork</button>
+        </nav>
+
+        <div class="context-deck">
+          <div id="panelSweep" class="context-panel">
+            <div class="quick-bands" dir="ltr">
+              <button type="button" class="chip-btn" data-freq="40">40 Hz</button>
+              <button type="button" class="chip-btn" data-freq="100">100 Hz</button>
+              <button type="button" class="chip-btn" data-freq="440">440 Hz</button>
+              <button type="button" class="chip-btn" data-freq="1000">1 kHz</button>
+              <button type="button" class="chip-btn" data-freq="8000">8 kHz</button>
+            </div>
+            <button id="autoSweepBtn" type="button" class="secondary-btn" aria-pressed="false" data-text="autoSweep">Auto sweep</button>
+          </div>
+
+          <div id="panelBalance" class="context-panel" hidden>
+            <div class="pan-group" role="group" data-aria="panLabel" aria-label="Channel balance">
+              <button type="button" class="chip-btn" data-pan="-1" aria-pressed="false" data-text="panLeft">L</button>
+              <button type="button" class="chip-btn" data-pan="0" aria-pressed="true" data-text="panBoth">L+R</button>
+              <button type="button" class="chip-btn" data-pan="1" aria-pressed="false" data-text="panRight">R</button>
+            </div>
+            <button id="panAutoBtn" type="button" class="secondary-btn" aria-pressed="false" data-text="panAuto">Auto L/R</button>
+          </div>
+
+          <div id="panelEject" class="context-panel" hidden>
+            <p class="eject-hint" data-text="ejectHint">Point speaker downward and raise device volume slightly. Stops automatically in 30 s.</p>
+            <div class="eject-progress-wrap" aria-hidden="true">
+              <div id="ejectBar" class="eject-bar"></div>
+            </div>
+          </div>
+
+          <div id="panelFork" class="context-panel" hidden>
+            <div id="forkGrid" class="fork-grid" dir="ltr" role="group" data-aria="forkLabel" aria-label="Tuning forks">
+              <button id="forkA440" type="button" class="chip-btn" data-freq="440" aria-pressed="true">A4 440</button>
+              <button type="button" class="chip-btn" data-freq="432" aria-pressed="false">A4 432</button>
+              <button type="button" class="chip-btn" data-freq="261.63" aria-pressed="false">C4 261.6</button>
+              <button type="button" class="chip-btn" data-freq="329.63" aria-pressed="false">E4 329.6</button>
+              <button type="button" class="chip-btn" data-freq="523.25" aria-pressed="false">C5 523.3</button>
+              <button type="button" class="chip-btn" data-freq="1000" aria-pressed="false">1 kHz</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="dial-panel" aria-label="Tuning flywheel">
+        <div class="dial-frame">
+          <div class="dial-bezel" aria-hidden="true">
+            <svg id="dialTicks" class="dial-ticks" viewBox="0 0 280 280" width="280" height="280"></svg>
+          </div>
+          <div id="flywheel" class="flywheel" role="slider" tabindex="0"
+               aria-label="Frequency tuning flywheel"
+               aria-valuemin="20" aria-valuemax="20000" aria-valuenow="440" aria-valuetext="440.0 Hz">
+            <div id="flywheelRotor" class="flywheel-rotor">
+              <span class="rotor-ring" aria-hidden="true"></span>
+              <span class="rotor-dimple" aria-hidden="true"></span>
+            </div>
+          </div>
+          <svg id="ejectRing" class="eject-ring" viewBox="0 0 280 280" width="280" height="280" aria-hidden="true" hidden>
+            <circle class="eject-ring-track" cx="140" cy="140" r="133" />
+            <circle id="ejectRingArc" class="eject-ring-arc" cx="140" cy="140" r="133" />
+          </svg>
+        </div>
+        <p class="dial-hint" data-text="dialHint">Drag circularly · Scroll · ← / → keys</p>
+
+        <div class="transport">
+          <button id="playBtn" type="button" class="play-btn" aria-pressed="false">
+            <svg class="play-icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+              <polygon id="playGlyphPlay" points="5,3 17,10 5,17" fill="currentColor"></polygon>
+              <rect id="playGlyphStop" x="4" y="4" width="12" height="12" rx="1.8" fill="currentColor" hidden></rect>
+            </svg>
+            <span id="playLabel" data-text="play">Play tone</span>
+          </button>
+
+          <div class="volume-block">
+            <div class="volume-head">
+              <label for="volumeSlider" data-text="volumeLabel">Safe level</label>
+              <span id="volumeWarn" class="volume-warn" data-text="volumeSafe">Soft-limited output</span>
+              <output id="volumePct" class="volume-pct" dir="ltr" for="volumeSlider">25%</output>
+            </div>
+            <div class="volume-track-wrap" dir="ltr">
+              <input id="volumeSlider" type="range" min="0" max="100" step="1" value="25">
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="button" aria-label="Close">×</button>
+    </form>
+
+    <section class="share-box">
+      <p class="section-label" data-text="shareTitle">Share this frequency</p>
+      <div class="share-row">
+        <code id="sharePreview" dir="ltr">440.0 Hz · Sweep</code>
+        <button id="shareBtn" type="button" class="primary-chip" data-text="shareBtn">Share link</button>
+      </div>
+      <input id="shareFallback" class="share-fallback" type="text" readonly hidden aria-label="Share URL">
+    </section>
+
+    <section class="prefs-box">
+      <h3 data-text="prefsTitle">Preferences</h3>
+      <label class="pref-row">
+        <span data-text="prefDetent">Flywheel detent clicks</span>
+        <input id="prefDetent" type="checkbox" checked>
+      </label>
+      <label class="pref-row">
+        <span data-text="prefWave">Tone waveform</span>
+        <select id="prefWave">
+          <option value="sine" data-text="waveSine">Sine (pure)</option>
+          <option value="triangle" data-text="waveTriangle">Triangle (warm)</option>
+          <option value="softSquare" data-text="waveSoftSquare">Soft square</option>
+        </select>
+      </label>
+      <label class="pref-row">
+        <span data-text="prefForkStyle">Tuning fork behavior</span>
+        <select id="prefForkStyle">
+          <option value="strike" data-text="forkStrike">Ring</option>
+          <option value="hold" data-text="forkHold">Hold</option>
+        </select>
+      </label>
+      <label class="pref-row">
+        <span data-text="prefRefA4">Reference pitch A4</span>
+        <select id="prefRefA4" dir="ltr">
+          <option value="440">440 Hz</option>
+          <option value="432">432 Hz</option>
+          <option value="442">442 Hz</option>
+        </select>
+      </label>
+      <button id="resetDefaults" type="button" class="secondary-btn full-btn" data-text="resetDefaults">Reset defaults</button>
+    </section>
+
+    <section class="guide-box">
+      <h3 data-text="guideTitle">Quick guide</h3>
+      <p data-html="guideFlywheelHtml"></p>
+      <p data-html="guideScenariosHtml"></p>
+      <p data-html="guideSafetyHtml"></p>
+      <p data-html="guideShortcutsHtml"></p>
+    </section>
+
+    <!-- web:install -->
+    <section class="install-box">
+      <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+      <p data-text="browserUpdates"></p>
+      <span id="updateStatus" role="status"></span>
+      <a id="offline" href="./offline.html" download="tone-wheel.html">
+        <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+      </a>
+      <p data-text="downloadHelp"></p>
+      <details id="versions">
+        <summary data-text="pastTitle">Version history</summary>
+        <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+        <p data-text="pastHint"></p>
+        <p id="versionNotice" role="status" hidden></p>
+        <ul id="pastVersions"></ul>
+        <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+      </details>
+      <h3>iPhone / iPad</h3>
+      <p data-text="installApple"></p>
+      <h3>Android</h3>
+      <p data-text="installAndroid"></p>
+    </section>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      <a id="otherApps" class="other-apps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">Explore other apps by TaiOne ↗</a>
+    </footer>
+  </dialog>
+</body>
+</html>
