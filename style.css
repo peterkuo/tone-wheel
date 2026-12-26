@@ -19,7 +19,7 @@
 }
 
 @supports (height: 1svh) {
-  :root { --top-gap: clamp(18px, 3.8svh, 46px); }
+  :root { --top-gap: clamp(10px, 2.2svh, 32px); }
 }
 
 @media (max-height: 500px) {
@@ -186,7 +186,7 @@ button:active {
   .workspace {
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
     gap: 28px;
-    align-items: stretch;
+    align-items: start;
   }
 }
 
@@ -302,7 +302,41 @@ button:active {
   text-align: center;
   color: var(--ink);
   user-select: text;
+  cursor: text;
+  border-bottom: 1.5px dashed transparent;
+  transition: border-color 140ms ease;
 }
+.freq-value:hover,
+.freq-value:focus-visible {
+  border-bottom-color: var(--line-strong);
+}
+.freq-value[hidden] { display: none; }
+
+.freq-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: clamp(2.1rem, 9.6vw, 3.6rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  width: 6ch;
+  min-width: 5.8ch;
+  min-height: 44px;
+  padding: 0 4px;
+  text-align: center;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1.5px solid var(--accent);
+  border-radius: 8px;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.freq-input::-webkit-outer-spin-button,
+.freq-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.freq-input[hidden] { display: none; }
 
 .freq-unit {
   font-size: 1rem;
@@ -366,9 +400,9 @@ button:active {
   border: 1px solid #dedad0;
 }
 
-.scope-canvas { height: 42px; }
-.scope-canvas.is-off { opacity: 0.35; }
-.scale-canvas { height: 36px; }
+.scope-canvas { height: 36px; }
+.scope-canvas.is-off { display: none; }
+.scale-canvas { height: 32px; }
 
 @media (min-width: 860px) {
   .scope-canvas { height: 64px; }
@@ -406,8 +440,7 @@ button:active {
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 8px 10px;
-  min-height: 98px;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
 }
@@ -420,7 +453,13 @@ button:active {
 }
 .context-panel[hidden] { display: none; }
 
-.quick-bands, .pan-group {
+.quick-bands {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pan-group {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -460,9 +499,9 @@ button:active {
   color: var(--ink);
 }
 .secondary-btn[aria-pressed="true"] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #f8f7f3;
 }
 
 .eject-hint {
@@ -470,21 +509,6 @@ button:active {
   font-size: 0.86rem;
   color: var(--muted);
   line-height: 1.45;
-}
-
-.eject-progress-wrap {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--panel);
-  overflow: hidden;
-  border: 1px solid var(--line);
-}
-
-.eject-bar {
-  height: 100%;
-  width: 0%;
-  background: var(--accent);
-  transition: width 120ms linear;
 }
 
 /* Flywheel dial panel */
@@ -500,8 +524,8 @@ button:active {
 
 .dial-frame {
   position: relative;
-  width: clamp(190px, 50vw, 224px);
-  height: clamp(190px, 50vw, 224px);
+  width: clamp(168px, 44vw, 204px);
+  height: clamp(168px, 44vw, 204px);
   display: grid;
   place-items: center;
   margin-inline: auto;
@@ -637,10 +661,28 @@ button:active {
 }
 
 .dial-hint {
+  display: none;
   margin: -4px 0 0;
   font-size: 0.78rem;
   color: var(--muted);
   text-align: center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dial-hint { display: block; }
+}
+
+@media (max-width: 859px) {
+  .chassis { gap: 6px; }
+  .topbar { padding-bottom: 6px; }
+  .workspace { gap: 8px; }
+  .readout-panel { gap: 6px; }
+  .meter-window { padding: 8px 10px 6px; gap: 3px; }
+  .freq-row { padding-block: 2px 0; }
+  .context-deck { padding: 6px 8px; }
+  .context-panel { gap: 6px; }
+  .transport { gap: 8px; }
+  .volume-block { padding: 8px 12px 8px; gap: 4px; }
 }
 
 /* Transport & volume guardrail */
@@ -765,9 +807,12 @@ button:active {
   box-shadow: 0 2px 5px #0000002e;
 }
 
-/* Non-shifting toast */
+/* Non-shifting Top Layer toast (R098) */
 .toast {
   position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
   inset-block-end: max(18px, env(safe-area-inset-bottom, 0px));
   inset-inline-start: 50%;
   transform: translateX(-50%);
@@ -780,10 +825,32 @@ button:active {
   box-shadow: 0 8px 24px #0000002c;
   pointer-events: none;
   z-index: 60;
-  max-width: min(92vw, 24rem);
+  max-width: min(92vw, 26rem);
   text-align: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.toast:popover-open {
+  display: inline-flex;
+}
+.toast.has-action {
+  pointer-events: auto;
+  padding-inline-end: 10px;
 }
 .toast[hidden] { display: none; }
+
+.toast-undo {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #f8f7f3;
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+.toast-undo[hidden] { display: none; }
 
 /* Help & Settings Dialog */
 dialog {

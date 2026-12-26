@@ -62,7 +62,7 @@ const messages = {
     "forkHold": "Hold",
     "volumeLabel": "Safe level",
     "volumeHigh": "High level — protect your ears",
-    "volumeSafe": "Soft-limited output",
+    "volumeSafe": "Safe headphone level",
     "meterOff": "Off",
     "meterWave": "Wave",
     "meterSpec": "Spec",
@@ -98,7 +98,11 @@ const messages = {
     "guideSafetyHtml": "<strong>Hearing and device safety.</strong> Output passes through a soft limiter and fades smoothly on start and stop to prevent pops. Keep the level low while wearing headphones, and pause immediately if any sound feels uncomfortable. Phone mute switches, lock screens, or switching apps may pause audio.",
     "guideShortcutsHtml": "<strong>Shortcuts.</strong> Press <strong>Space</strong> to start or stop, <strong>← / →</strong> to nudge frequency, <strong>?</strong> to open Help, <strong>Esc</strong> to close, and <strong>Ctrl+S / ⌘S</strong> to save an offline HTML copy.",
     "errorBanner": "Something went wrong. Reset settings or reload to recover.",
-    "errorReset": "Reset & reload"
+    "errorReset": "Reset & reload",
+    "ejectLocked": "Drain mode is locked at 165 Hz",
+    "freqInputLabel": "Enter frequency (20–20000 Hz)",
+    "undo": "Undo",
+    "resetUndone": "Previous settings restored"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -161,7 +165,7 @@ const messages = {
     "forkHold": "持續發聲",
     "volumeLabel": "安全音量",
     "volumeHigh": "音量偏高 · 請保護聽力",
-    "volumeSafe": "已啟用軟限幅護欄",
+    "volumeSafe": "安全耳機音量護欄",
     "meterOff": "關閉",
     "meterWave": "波形",
     "meterSpec": "頻譜",
@@ -197,7 +201,11 @@ const messages = {
     "guideSafetyHtml": "<strong>聽力與設備安全。</strong>內建軟限幅護欄與啟停平滑淡入淡出，避免瞬間爆音。配戴耳機時請從<strong>低音量</strong>開始，感到不適請立即停止。手機靜音鍵、鎖屏或切換 App 可能會暫停瀏覽器聲音。",
     "guideShortcutsHtml": "<strong>快捷鍵。</strong>按 <strong>空白鍵</strong> 播放／停止、<strong>← / →</strong> 微調頻率、<strong>?</strong> 開啟說明、<strong>Esc</strong> 關閉彈窗、<strong>Ctrl+S / ⌘S</strong> 下載離線單檔。",
     "errorBanner": "發生未預期錯誤，可重設設定或重新載入復原。",
-    "errorReset": "重設並重載"
+    "errorReset": "重設並重載",
+    "ejectLocked": "排水模式固定為 165 Hz",
+    "freqInputLabel": "輸入頻率（20–20000 Hz）",
+    "undo": "復原",
+    "resetUndone": "已復原先前設定"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -260,7 +268,7 @@ const messages = {
     "forkHold": "持续发声",
     "volumeLabel": "安全音量",
     "volumeHigh": "音量偏高 · 请保护听力",
-    "volumeSafe": "已启用软限幅护栏",
+    "volumeSafe": "安全耳机音量护栏",
     "meterOff": "关闭",
     "meterWave": "波形",
     "meterSpec": "频谱",
@@ -296,7 +304,11 @@ const messages = {
     "guideSafetyHtml": "<strong>听力与设备安全。</strong>内置软限幅护栏与启停平滑淡入淡出，防止瞬间爆音。佩戴耳机时请从<strong>低音量</strong>开始，如有不适请立即停止。静音键、锁屏或切换应用可能暂停声音。",
     "guideShortcutsHtml": "<strong>快捷键。</strong>按 <strong>空格键</strong> 播放／停止、<strong>← / →</strong> 微调频率、<strong>?</strong> 打开说明、<strong>Esc</strong> 关闭弹窗、<strong>Ctrl+S / ⌘S</strong> 下载离线单页。",
     "errorBanner": "发生意外错误，可重置设置或刷新恢复。",
-    "errorReset": "重置并刷新"
+    "errorReset": "重置并刷新",
+    "ejectLocked": "排水模式固定为 165 Hz",
+    "freqInputLabel": "输入频率（20–20000 Hz）",
+    "undo": "撤销",
+    "resetUndone": "已恢复先前设置"
   },
   "ja": {
     "name": "日本語",
@@ -359,7 +371,7 @@ const messages = {
     "forkHold": "持続音",
     "volumeLabel": "安全音量",
     "volumeHigh": "高音量 — 耳を保護してください",
-    "volumeSafe": "ソフトリミッター有効",
+    "volumeSafe": "安全なヘッドホン音量",
     "meterOff": "オフ",
     "meterWave": "波形",
     "meterSpec": "スペクトル",
@@ -395,7 +407,11 @@ const messages = {
     "guideSafetyHtml": "<strong>聴力と機器の安全。</strong>ソフトリミッターとフェード制御でポップノイズを防ぎます。ヘッドホン使用時は低い音量から始め、消音スイッチやバックグラウンド移行で音が止まる点にご注意ください。",
     "guideShortcutsHtml": "<strong>ショートカット。</strong><strong>Space</strong> 再生／停止、<strong>← / →</strong> 微調整、<strong>?</strong> ヘルプ、<strong>Esc</strong> 閉じる、<strong>Ctrl+S / ⌘S</strong> オフライン保存。",
     "errorBanner": "問題が発生しました。設定をリセットするか再読み込みしてください。",
-    "errorReset": "リセットして再読込"
+    "errorReset": "リセットして再読込",
+    "ejectLocked": "排水モードは 165 Hz 固定です",
+    "freqInputLabel": "周波数を入力 (20–20000 Hz)",
+    "undo": "元に戻す",
+    "resetUndone": "前の設定に戻しました"
   },
   "ko": {
     "name": "한국어",
@@ -458,7 +474,7 @@ const messages = {
     "forkHold": "지속음",
     "volumeLabel": "안전 음량",
     "volumeHigh": "높은 음량 — 청력 보호",
-    "volumeSafe": "소프트 리미터 켜짐",
+    "volumeSafe": "안전한 헤드폰 음량",
     "meterOff": "끄기",
     "meterWave": "파형",
     "meterSpec": "스펙트럼",
@@ -494,7 +510,11 @@ const messages = {
     "guideSafetyHtml": "<strong>청력 및 기기 안전.</strong> 소프트 리미터와 페이드 인/아웃이 팝 노이즈를 막아 줍니다. 이어폰 사용 시 낮은 음량으로 시작하세요. 무음 스위치나 앱 전환 시 소리가 멈출 수 있습니다.",
     "guideShortcutsHtml": "<strong>단축키.</strong> <strong>Space</strong> 재생/정지, <strong>← / →</strong> 미세 조정, <strong>?</strong> 도움말, <strong>Esc</strong> 닫기, <strong>Ctrl+S / ⌘S</strong> 오프라인 저장.",
     "errorBanner": "오류가 발생했습니다. 설정을 초기화하거나 새로고침하세요.",
-    "errorReset": "초기화 및 새로고침"
+    "errorReset": "초기화 및 새로고침",
+    "ejectLocked": "배수 모드는 165 Hz 고정입니다",
+    "freqInputLabel": "주파수 입력 (20–20000 Hz)",
+    "undo": "실행 취소",
+    "resetUndone": "이전 설정으로 복원됨"
   },
   "es": {
     "name": "Español",
@@ -557,7 +577,7 @@ const messages = {
     "forkHold": "Sostener",
     "volumeLabel": "Nivel seguro",
     "volumeHigh": "Nivel alto — protege tus oídos",
-    "volumeSafe": "Limitador suave activo",
+    "volumeSafe": "Nivel seguro de auriculares",
     "meterOff": "No",
     "meterWave": "Onda",
     "meterSpec": "Espectro",
@@ -593,7 +613,11 @@ const messages = {
     "guideSafetyHtml": "<strong>Seguridad auditiva.</strong> Un limitador suave y fundidos evitan chasquidos. Mantén volumen bajo con auriculares. El modo silencio puede pausar el audio.",
     "guideShortcutsHtml": "<strong>Atajos.</strong> <strong>Espacio</strong> reproducir/detener, <strong>← / →</strong> ajustar, <strong>?</strong> ayuda, <strong>Esc</strong> cerrar, <strong>Ctrl+S / ⌘S</strong> guardar HTML sin conexión.",
     "errorBanner": "Ocurrió un error. Restablece o recarga para recuperar.",
-    "errorReset": "Restablecer y recargar"
+    "errorReset": "Restablecer y recargar",
+    "ejectLocked": "El modo drenaje está fijo en 165 Hz",
+    "freqInputLabel": "Introducir frecuencia (20–20000 Hz)",
+    "undo": "Deshacer",
+    "resetUndone": "Ajustes anteriores restaurados"
   },
   "pt": {
     "name": "Português",
@@ -656,7 +680,7 @@ const messages = {
     "forkHold": "Contínuo",
     "volumeLabel": "Nível seguro",
     "volumeHigh": "Volume alto — proteja a audição",
-    "volumeSafe": "Limitador suave ativo",
+    "volumeSafe": "Nível seguro para fones",
     "meterOff": "Off",
     "meterWave": "Onda",
     "meterSpec": "Espectro",
@@ -692,7 +716,11 @@ const messages = {
     "guideSafetyHtml": "<strong>Segurança.</strong> Limitador suave e fade evitam estalos. Comece baixo com fones. Modo silencioso pode pausar o som.",
     "guideShortcutsHtml": "<strong>Atalhos.</strong> <strong>Espaço</strong> tocar/parar, <strong>← / →</strong> ajustar, <strong>?</strong> ajuda, <strong>Esc</strong> fechar, <strong>Ctrl+S / ⌘S</strong> baixar offline.",
     "errorBanner": "Algo deu errado. Restaure ou recarregue.",
-    "errorReset": "Restaurar e recarregar"
+    "errorReset": "Restaurar e recarregar",
+    "ejectLocked": "Modo drenagem fixo em 165 Hz",
+    "freqInputLabel": "Inserir frequência (20–20000 Hz)",
+    "undo": "Desfazer",
+    "resetUndone": "Configurações anteriores restauradas"
   },
   "fr": {
     "name": "Français",
@@ -755,7 +783,7 @@ const messages = {
     "forkHold": "Continu",
     "volumeLabel": "Niveau sûr",
     "volumeHigh": "Niveau élevé — protégez vos oreilles",
-    "volumeSafe": "Limiteur doux actif",
+    "volumeSafe": "Niveau casque sûr",
     "meterOff": "Off",
     "meterWave": "Onde",
     "meterSpec": "Spectre",
@@ -791,7 +819,11 @@ const messages = {
     "guideSafetyHtml": "<strong>Sécurité auditive.</strong> Limiteur doux et fondus évitent les clics. Restez à faible volume au casque. Le mode silencieux peut couper le son.",
     "guideShortcutsHtml": "<strong>Raccourcis.</strong> <strong>Espace</strong> lire/arrêter, <strong>← / →</strong> ajuster, <strong>?</strong> aide, <strong>Esc</strong> fermer, <strong>Ctrl+S / ⌘S</strong> hors ligne.",
     "errorBanner": "Une erreur est survenue. Réinitialisez ou rechargez.",
-    "errorReset": "Réinitialiser et recharger"
+    "errorReset": "Réinitialiser et recharger",
+    "ejectLocked": "Mode drainage verrouillé à 165 Hz",
+    "freqInputLabel": "Saisir la fréquence (20–20000 Hz)",
+    "undo": "Annuler",
+    "resetUndone": "Réglages précédents restaurés"
   },
   "de": {
     "name": "Deutsch",
@@ -854,7 +886,7 @@ const messages = {
     "forkHold": "Dauerton",
     "volumeLabel": "Schutzpegel",
     "volumeHigh": "Hoher Pegel — Gehör schützen",
-    "volumeSafe": "Sanfter Limiter aktiv",
+    "volumeSafe": "Sicherer Kopfhörerpegel",
     "meterOff": "Aus",
     "meterWave": "Welle",
     "meterSpec": "Spektrum",
@@ -890,7 +922,11 @@ const messages = {
     "guideSafetyHtml": "<strong>Gehörschutz.</strong> Limiter und weiche Blenden verhindern Knacken. Mit Kopfhörern leise starten. Stummschaltung kann den Ton stoppen.",
     "guideShortcutsHtml": "<strong>Kürzel.</strong> <strong>Leertaste</strong> Start/Stopp, <strong>← / →</strong> anpassen, <strong>?</strong> Hilfe, <strong>Esc</strong> schließen, <strong>Ctrl+S / ⌘S</strong> offline speichern.",
     "errorBanner": "Fehler aufgetreten. Einstellungen zurücksetzen oder neu laden.",
-    "errorReset": "Zurücksetzen & neu laden"
+    "errorReset": "Zurücksetzen & neu laden",
+    "ejectLocked": "Auswurfmodus auf 165 Hz fixiert",
+    "freqInputLabel": "Frequenz eingeben (20–20000 Hz)",
+    "undo": "Rückgängig",
+    "resetUndone": "Vorherige Einstellungen wiederhergestellt"
   },
   "it": {
     "name": "Italiano",
@@ -953,7 +989,7 @@ const messages = {
     "forkHold": "Continuo",
     "volumeLabel": "Livello sicuro",
     "volumeHigh": "Volume alto — proteggi l’udito",
-    "volumeSafe": "Limitatore morbido attivo",
+    "volumeSafe": "Livello cuffie sicuro",
     "meterOff": "Off",
     "meterWave": "Onda",
     "meterSpec": "Spettro",
@@ -989,7 +1025,11 @@ const messages = {
     "guideSafetyHtml": "<strong>Sicurezza.</strong> Limitatore e dissolvenze evitano click. Inizia piano con cuffie. Il tasto silenzioso può fermare l’audio.",
     "guideShortcutsHtml": "<strong>Scorciatoie.</strong> <strong>Spazio</strong> avvia/ferma, <strong>← / →</strong> regola, <strong>?</strong> guida, <strong>Esc</strong> chiudi, <strong>Ctrl+S / ⌘S</strong> offline.",
     "errorBanner": "Errore imprevisto. Ripristina o ricarica.",
-    "errorReset": "Ripristina e ricarica"
+    "errorReset": "Ripristina e ricarica",
+    "ejectLocked": "Modalità drenaggio bloccata a 165 Hz",
+    "freqInputLabel": "Inserisci frequenza (20–20000 Hz)",
+    "undo": "Annulla",
+    "resetUndone": "Impostazioni precedenti ripristinate"
   },
   "ru": {
     "name": "Русский",
@@ -1052,7 +1092,7 @@ const messages = {
     "forkHold": "Непрерывно",
     "volumeLabel": "Безопасный уровень",
     "volumeHigh": "Громко — берегите слух",
-    "volumeSafe": "Мягкий лимитер активен",
+    "volumeSafe": "Безопасный уровень наушников",
     "meterOff": "Выкл",
     "meterWave": "Волна",
     "meterSpec": "Спектр",
@@ -1088,7 +1128,11 @@ const messages = {
     "guideSafetyHtml": "<strong>Безопасность.</strong> Лимитер и плавные затухания убирают щелчки. В наушниках начинайте с малой громкости.",
     "guideShortcutsHtml": "<strong>Клавиши.</strong> <strong>Пробел</strong> пуск/стоп, <strong>← / →</strong> шаг, <strong>?</strong> справка, <strong>Esc</strong> закрыть, <strong>Ctrl+S / ⌘S</strong> офлайн.",
     "errorBanner": "Произошла ошибка. Сбросьте настройки или перезагрузите.",
-    "errorReset": "Сбросить и обновить"
+    "errorReset": "Сбросить и обновить",
+    "ejectLocked": "Режим осушения фиксирован на 165 Гц",
+    "freqInputLabel": "Введите частоту (20–20000 Гц)",
+    "undo": "Отменить",
+    "resetUndone": "Прежние настройки восстановлены"
   },
   "tr": {
     "name": "Türkçe",
@@ -1151,7 +1195,7 @@ const messages = {
     "forkHold": "Sürekli",
     "volumeLabel": "Güvenli ses",
     "volumeHigh": "Yüksek ses — kulağınızı koruyun",
-    "volumeSafe": "Yumuşak sınırlayıcı açık",
+    "volumeSafe": "Güvenli kulaklık seviyesi",
     "meterOff": "Kapalı",
     "meterWave": "Dalga",
     "meterSpec": "Spektrum",
@@ -1187,7 +1231,11 @@ const messages = {
     "guideSafetyHtml": "<strong>Güvenlik.</strong> Sınırlayıcı ve yumuşak geçişler çıtırtıyı önler. Kulaklıkla düşük seste başlayın.",
     "guideShortcutsHtml": "<strong>Kısayollar.</strong> <strong>Boşluk</strong> çal/durdur, <strong>← / →</strong> ince ayar, <strong>?</strong> yardım, <strong>Esc</strong> kapat, <strong>Ctrl+S / ⌘S</strong> çevrimdışı.",
     "errorBanner": "Bir hata oluştu. Ayarları sıfırlayın veya yenileyin.",
-    "errorReset": "Sıfırla ve yenile"
+    "errorReset": "Sıfırla ve yenile",
+    "ejectLocked": "Su tahliye modu 165 Hz sabit",
+    "freqInputLabel": "Frekans girin (20–20000 Hz)",
+    "undo": "Geri al",
+    "resetUndone": "Önceki ayarlar geri yüklendi"
   },
   "ar": {
     "name": "العربية",
@@ -1250,7 +1298,7 @@ const messages = {
     "forkHold": "مستمر",
     "volumeLabel": "مستوى آمن",
     "volumeHigh": "صوت مرتفع — احمِ سمعك",
-    "volumeSafe": "مُحدِّد لطيف مفعّل",
+    "volumeSafe": "مستوى آمن لسماعات الرأس",
     "meterOff": "إيقاف",
     "meterWave": "موجة",
     "meterSpec": "طيف",
@@ -1286,7 +1334,11 @@ const messages = {
     "guideSafetyHtml": "<strong>السلامة.</strong> محدّد ناعم وتلاشٍ يمنعان الطقطقة. ابدأ بصوت منخفض مع سماعات الأذن.",
     "guideShortcutsHtml": "<strong>الاختصارات.</strong> <strong>مسافة</strong> تشغيل/إيقاف، <strong>← / →</strong> ضبط، <strong>?</strong> مساعدة، <strong>Esc</strong> إغلاق، <strong>Ctrl+S / ⌘S</strong> حفظ.",
     "errorBanner": "حدث خطأ. أعد الضبط أو أعد التحميل.",
-    "errorReset": "إعادة ضبط وتحديث"
+    "errorReset": "إعادة ضبط وتحديث",
+    "ejectLocked": "وضع التجفيف مثبت عند 165 هرتز",
+    "freqInputLabel": "أدخل التردد (20–20000 هرتز)",
+    "undo": "تراجع",
+    "resetUndone": "تمت استعادة الإعدادات السابقة"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1349,7 +1401,7 @@ const messages = {
     "forkHold": "लगातार",
     "volumeLabel": "सुरक्षित स्तर",
     "volumeHigh": "तेज़ आवाज़ — कान सुरक्षित रखें",
-    "volumeSafe": "सॉफ़्ट लिमिटर चालू",
+    "volumeSafe": "सुरक्षित हेडफ़ोन स्तर",
     "meterOff": "बंद",
     "meterWave": "वेव",
     "meterSpec": "स्पेक्ट्रम",
@@ -1385,7 +1437,11 @@ const messages = {
     "guideSafetyHtml": "<strong>सुरक्षा।</strong> लिमिटर अचानक आवाज़ रोकता है। हेडफ़ोन के साथ धीमे शुरू करें।",
     "guideShortcutsHtml": "<strong>शॉर्टकट।</strong> <strong>Space</strong> चलाएँ/रोकें, <strong>← / →</strong> समायोजन, <strong>?</strong> सहायता, <strong>Esc</strong> बंद।",
     "errorBanner": "कुछ गड़बड़ हुई। रीसेट या रीलोड करें।",
-    "errorReset": "रीसेट व रीलोड"
+    "errorReset": "रीसेट व रीलोड",
+    "ejectLocked": "ड्रेन मोड 165 Hz पर लॉक है",
+    "freqInputLabel": "फ़्रीक्वेंसी दर्ज करें (20–20000 Hz)",
+    "undo": "पूर्ववत करें",
+    "resetUndone": "पिछली सेटिंग्स बहाल हुईं"
   },
   "bn": {
     "name": "বাংলা",
@@ -1448,7 +1504,7 @@ const messages = {
     "forkHold": "একটানা",
     "volumeLabel": "নিরাপদ মাত্রা",
     "volumeHigh": "বেশি ভলিউম — কান রক্ষা করুন",
-    "volumeSafe": "সফট লিমিটার চালু",
+    "volumeSafe": "নিরাপদ হেডফোন মাত্রা",
     "meterOff": "বন্ধ",
     "meterWave": "ওয়েভ",
     "meterSpec": "স্পেকট্রাম",
@@ -1484,7 +1540,11 @@ const messages = {
     "guideSafetyHtml": "<strong>নিরাপত্তা।</strong> লিমিটার পপ শব্দ রোধ করে। হেডফোনে কম ভলিউমে শুরু করুন।",
     "guideShortcutsHtml": "<strong>শর্টকাট।</strong> <strong>Space</strong> চালান/থামান, <strong>← / →</strong> সমন্বয়, <strong>?</strong> সহায়তা, <strong>Esc</strong> বন্ধ।",
     "errorBanner": "ত্রুটি হয়েছে। রিসেট বা রিলোড করুন।",
-    "errorReset": "রিসেট ও রিলোড"
+    "errorReset": "রিসেট ও রিলোড",
+    "ejectLocked": "ড্রেন মোড 165 Hz-এ লক করা",
+    "freqInputLabel": "ফ্রিকোয়েন্সি লিখুন (20–20000 Hz)",
+    "undo": "পূর্বাবস্থা",
+    "resetUndone": "পূর্বের সেটিংস পুনরুদ্ধার হয়েছে"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1547,7 +1607,7 @@ const messages = {
     "forkHold": "Tahan",
     "volumeLabel": "Level aman",
     "volumeHigh": "Volume tinggi — lindungi telinga",
-    "volumeSafe": "Limiter lembut aktif",
+    "volumeSafe": "Level headphone aman",
     "meterOff": "Mati",
     "meterWave": "Gelombang",
     "meterSpec": "Spektrum",
@@ -1583,7 +1643,11 @@ const messages = {
     "guideSafetyHtml": "<strong>Keamanan.</strong> Limiter mencegah letupan. Mulai pelan dengan headphone.",
     "guideShortcutsHtml": "<strong>Pintasan.</strong> <strong>Spasi</strong> putar/henti, <strong>← / →</strong> atur, <strong>?</strong> bantuan, <strong>Esc</strong> tutup.",
     "errorBanner": "Terjadi kesalahan. Reset atau muat ulang.",
-    "errorReset": "Reset & muat ulang"
+    "errorReset": "Reset & muat ulang",
+    "ejectLocked": "Mode kuras terkunci di 165 Hz",
+    "freqInputLabel": "Masukkan frekuensi (20–20000 Hz)",
+    "undo": "Urungkan",
+    "resetUndone": "Pengaturan sebelumnya dipulihkan"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1646,7 +1710,7 @@ const messages = {
     "forkHold": "Giữ",
     "volumeLabel": "Mức an toàn",
     "volumeHigh": "Âm lượng cao — bảo vệ tai",
-    "volumeSafe": "Bộ giới hạn mềm bật",
+    "volumeSafe": "Mức tai nghe an toàn",
     "meterOff": "Tắt",
     "meterWave": "Sóng",
     "meterSpec": "Phổ",
@@ -1682,7 +1746,11 @@ const messages = {
     "guideSafetyHtml": "<strong>An toàn.</strong> Bộ giới hạn giúp tránh tiếng nổ. Bắt đầu nhỏ khi đeo tai nghe.",
     "guideShortcutsHtml": "<strong>Phím tắt.</strong> <strong>Space</strong> phát/dừng, <strong>← / →</strong> chỉnh, <strong>?</strong> trợ giúp, <strong>Esc</strong> đóng.",
     "errorBanner": "Đã xảy ra lỗi. Hãy đặt lại hoặc tải lại.",
-    "errorReset": "Đặt lại & tải lại"
+    "errorReset": "Đặt lại & tải lại",
+    "ejectLocked": "Chế độ đẩy nước cố định 165 Hz",
+    "freqInputLabel": "Nhập tần số (20–20000 Hz)",
+    "undo": "Hoàn tác",
+    "resetUndone": "Đã khôi phục cài đặt trước"
   },
   "th": {
     "name": "ไทย",
@@ -1745,7 +1813,7 @@ const messages = {
     "forkHold": "ต่อเนื่อง",
     "volumeLabel": "ระดับปลอดภัย",
     "volumeHigh": "เสียงดัง — ถนอมหู",
-    "volumeSafe": "ตัวจำกัดเสียงทำงานอยู่",
+    "volumeSafe": "ระดับเสียงหูฟังที่ปลอดภัย",
     "meterOff": "ปิด",
     "meterWave": "คลื่น",
     "meterSpec": "สเปกตรัม",
@@ -1781,7 +1849,11 @@ const messages = {
     "guideSafetyHtml": "<strong>ความปลอดภัย</strong> ตัวจำกัดช่วยป้องกันเสียงกระแทก เริ่มจากเบา ๆ เมื่อใส่หูฟัง",
     "guideShortcutsHtml": "<strong>ปุ่มลัด</strong> <strong>Space</strong> เล่น/หยุด, <strong>← / →</strong> ปรับ, <strong>?</strong> ช่วยเหลือ, <strong>Esc</strong> ปิด",
     "errorBanner": "เกิดข้อผิดพลาด กรุณารีเซ็ตหรือโหลดใหม่",
-    "errorReset": "รีเซ็ตและโหลดใหม่"
+    "errorReset": "รีเซ็ตและโหลดใหม่",
+    "ejectLocked": "โหมดไล่น้ำล็อกไว้ที่ 165 Hz",
+    "freqInputLabel": "ป้อนความถี่ (20–20000 Hz)",
+    "undo": "เลิกทำ",
+    "resetUndone": "คืนค่าการตั้งค่าก่อนหน้าแล้ว"
   }
 };
 

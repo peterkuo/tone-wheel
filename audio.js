@@ -257,8 +257,35 @@ const ToneAudio = (() => {
     }
   }
 
+  function unlockForDetent() {
+    if (suspendTimer) {
+      clearTimeout(suspendTimer);
+      suspendTimer = null;
+    }
+    let ac;
+    try { ac = ensureContext(); } catch { return; }
+    if (!ac) return;
+    if (ac.state === 'suspended') {
+      ac.resume().catch(() => {});
+    }
+  }
+
+  function scheduleIdleSuspend(delayMs = 350) {
+    if (playing || !ctx) return;
+    if (suspendTimer) {
+      clearTimeout(suspendTimer);
+      suspendTimer = null;
+    }
+    suspendTimer = setTimeout(() => {
+      if (!playing && ctx && ctx.state === 'running') {
+        ctx.suspend().catch(() => {});
+      }
+      suspendTimer = null;
+    }, delayMs);
+  }
+
   function clickDetent(intensity = 0.5) {
-    // Only emit micro mechanical tick when AudioContext is already unlocked and running.
+    if (!ctx || ctx.state === 'suspended') unlockForDetent();
     if (!ctx || ctx.state !== 'running' || !noiseBuffer) return;
     const nowMs = performance.now();
     if (nowMs - lastClickAt < 22) return;
@@ -272,13 +299,15 @@ const ToneAudio = (() => {
       filter.frequency.value = 1900;
       filter.Q.value = 2.6;
       const gain = ctx.createGain();
-      const level = Math.max(0.015, Math.min(0.065, 0.028 + intensity * 0.032));
+      const base = playing ? 0.028 : 0.042;
+      const level = Math.max(0.018, Math.min(0.085, base + intensity * 0.036));
       gain.gain.value = level;
       tickSource.connect(filter);
       filter.connect(gain);
       gain.connect(ctx.destination);
       tickSource.start();
     } catch {}
+    if (!playing) scheduleIdleSuspend(350);
   }
 
   function getTimeDomain(buf) {
@@ -322,6 +351,8 @@ const ToneAudio = (() => {
     setVolume,
     setPan,
     setWave,
+    unlockForDetent,
+    scheduleIdleSuspend,
     clickDetent,
     getTimeDomain,
     getFrequencyData,

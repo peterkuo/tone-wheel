@@ -44,7 +44,8 @@ test('one portable file with same version, R042 link and full license', () => {
   assert.doesNotMatch(html.replace(allowedDirectoryLink, ''), /(?:href|src)\s*=|goatcounter|google-site-verification/i);
   assert.doesNotMatch(read('style.css'), /@import\b|url\(/i);
   assert.match(read('index.html'), /href="\.\/offline.html" download=/);
-  assert.match(read('index.html'), /v001 · Beta/);
+  const release = read('version.js').trim().match(/^const RELEASE = '(v\d+)';$/)[1];
+  assert.match(read('index.html'), new RegExp(release + ' · Beta'));
   assert.match(read('index.html'), /by TaiOne/);
 });
 

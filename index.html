@@ -33,7 +33,7 @@
     <header class="topbar">
       <div class="title-group">
         <strong id="appName" data-text="appTitle">Tone Wheel</strong>
-        <span id="versionWrap" class="version-wrap" dir="ltr"><span id="version">v001 · Beta</span> <span class="author-tag">by TaiOne</span></span>
+        <span id="versionWrap" class="version-wrap" dir="ltr"><span id="version">v002 · Beta</span> <span class="author-tag">by TaiOne</span></span>
       </div>
       <div class="top-actions">
         <select id="language" aria-label="Language"></select>
@@ -59,7 +59,8 @@
 
           <div class="freq-row" dir="ltr">
             <button id="fineDown" type="button" class="nudge-btn" aria-label="Lower frequency">−</button>
-            <output id="freqValue" class="freq-value" aria-live="polite">440.0</output>
+            <output id="freqValue" class="freq-value" aria-live="polite" tabindex="0" role="button" data-aria="freqInputLabel" aria-label="Enter frequency (20–20000 Hz)">440.0</output>
+            <input id="freqInput" class="freq-input" type="number" inputmode="decimal" min="20" max="20000" step="any" hidden data-aria="freqInputLabel" aria-label="Enter frequency (20–20000 Hz)">
             <span class="freq-unit">Hz</span>
             <button id="fineUp" type="button" class="nudge-btn" aria-label="Raise frequency">+</button>
           </div>
@@ -85,7 +86,8 @@
         <div class="context-deck">
           <div id="panelSweep" class="context-panel">
             <div class="quick-bands" dir="ltr">
-              <button type="button" class="chip-btn" data-freq="40">40 Hz</button>
+              <button type="button" class="chip-btn" data-freq="50">50 Hz</button>
+              <button type="button" class="chip-btn" data-freq="60">60 Hz</button>
               <button type="button" class="chip-btn" data-freq="100">100 Hz</button>
               <button type="button" class="chip-btn" data-freq="440">440 Hz</button>
               <button type="button" class="chip-btn" data-freq="1000">1 kHz</button>
@@ -105,18 +107,15 @@
 
           <div id="panelEject" class="context-panel" hidden>
             <p class="eject-hint" data-text="ejectHint">Point speaker downward and raise device volume slightly. Stops automatically in 30 s.</p>
-            <div class="eject-progress-wrap" aria-hidden="true">
-              <div id="ejectBar" class="eject-bar"></div>
-            </div>
           </div>
 
           <div id="panelFork" class="context-panel" hidden>
             <div id="forkGrid" class="fork-grid" dir="ltr" role="group" data-aria="forkLabel" aria-label="Tuning forks">
               <button id="forkA440" type="button" class="chip-btn" data-freq="440" aria-pressed="true">A4 440</button>
               <button type="button" class="chip-btn" data-freq="432" aria-pressed="false">A4 432</button>
-              <button type="button" class="chip-btn" data-freq="261.63" aria-pressed="false">C4 261.6</button>
-              <button type="button" class="chip-btn" data-freq="329.63" aria-pressed="false">E4 329.6</button>
-              <button type="button" class="chip-btn" data-freq="523.25" aria-pressed="false">C5 523.3</button>
+              <button type="button" class="chip-btn" data-note="C4" data-semitone="-9" data-freq="261.63" aria-pressed="false">C4 261.6</button>
+              <button type="button" class="chip-btn" data-note="E4" data-semitone="-5" data-freq="329.63" aria-pressed="false">E4 329.6</button>
+              <button type="button" class="chip-btn" data-note="C5" data-semitone="3" data-freq="523.25" aria-pressed="false">C5 523.3</button>
               <button type="button" class="chip-btn" data-freq="1000" aria-pressed="false">1 kHz</button>
             </div>
           </div>
@@ -155,7 +154,7 @@
           <div class="volume-block">
             <div class="volume-head">
               <label for="volumeSlider" data-text="volumeLabel">Safe level</label>
-              <span id="volumeWarn" class="volume-warn" data-text="volumeSafe">Soft-limited output</span>
+              <span id="volumeWarn" class="volume-warn" data-text="volumeSafe">Safe headphone level</span>
               <output id="volumePct" class="volume-pct" dir="ltr" for="volumeSlider">25%</output>
             </div>
             <div class="volume-track-wrap" dir="ltr">
@@ -167,7 +166,10 @@
     </div>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" data-text="undo" hidden>Undo</button>
+  </div>
 
   <dialog aria-labelledby="guide">
     <form method="dialog" class="dialog-head">

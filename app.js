@@ -169,7 +169,7 @@
     try { choice = matchLanguage(localStorage.getItem(LANG_KEY)); } catch {}
   }
 
-  const versionText = typeof RELEASE === 'string' ? RELEASE + ' · Beta' : 'v001 · Beta';
+  const versionText = typeof RELEASE === 'string' ? RELEASE + ' · Beta' : 'v002 · Beta';
   el('version').textContent = versionText;
   language.add(new Option('', 'auto'));
   for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
@@ -209,6 +209,7 @@
   let ejectEndAt = 0;
   let forkStopTimer = null;
   let toastTimer = null;
+  let toastUndoHandler = null;
 
   // Flywheel physics state.
   let wheelAngle = freqToNorm(state.freq) * RAD_PER_FULL_SWEEP;
@@ -229,13 +230,53 @@
     window.__toneWheelBusy = playing || autoSweep || autoPan || Boolean(ejectTimerId);
   }
 
-  function showToast(msg) {
+  function hideToast() {
     const toast = el('toast');
-    toast.textContent = msg;
-    toast.hidden = false;
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { toast.hidden = true; }, 1850);
+    const undoBtn = el('toastUndo');
+    toastUndoHandler = null;
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+    if (undoBtn) undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+    try {
+      if (typeof toast.hidePopover === 'function' && toast.matches(':popover-open')) {
+        toast.hidePopover();
+      }
+    } catch {}
+    toast.hidden = true;
   }
+
+  function showToast(msg, opts = {}) {
+    const toast = el('toast');
+    const textNode = el('toastText');
+    const undoBtn = el('toastUndo');
+    if (textNode) textNode.textContent = msg;
+    else toast.textContent = msg;
+    const hasUndo = typeof opts.onUndo === 'function';
+    toastUndoHandler = hasUndo ? opts.onUndo : null;
+    if (undoBtn) {
+      undoBtn.hidden = !hasUndo;
+      undoBtn.textContent = opts.undoLabel || t('undo');
+    }
+    toast.classList.toggle('has-action', hasUndo);
+    toast.hidden = false;
+    try {
+      if (typeof toast.showPopover === 'function') {
+        if (toast.matches(':popover-open')) toast.hidePopover();
+        toast.showPopover();
+      }
+    } catch {}
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => hideToast(), opts.durationMs || (hasUndo ? 4500 : 1850));
+  }
+
+  el('toastUndo').onclick = () => {
+    const fn = toastUndoHandler;
+    hideToast();
+    if (fn) fn();
+  };
 
   // Generate precision SVG radial dial ticks around the flywheel.
   function buildDialTicks() {
@@ -398,11 +439,12 @@
     simPhase += dt * Math.min(24, 3 + freqToNorm(state.freq) * 18);
     const amp = (h * 0.34) * Math.max(0.18, state.volume / 100);
     const cycles = 2 + freqToNorm(state.freq) * 8;
+    const effectiveWave = state.mode === 'eject' ? 'sine' : state.wave;
     for (let x = 0; x <= w; x += 2) {
       const p = (x / w) * cycles * Math.PI * 2 + simPhase;
       let yNorm = Math.sin(p);
-      if (state.wave === 'triangle') yNorm = (2 / Math.PI) * Math.asin(Math.sin(p));
-      else if (state.wave === 'softSquare') yNorm = Math.sin(p) * 0.8 + Math.sin(3 * p) * 0.25;
+      if (effectiveWave === 'triangle') yNorm = (2 / Math.PI) * Math.asin(Math.sin(p));
+      else if (effectiveWave === 'softSquare') yNorm = Math.sin(p) * 0.8 + Math.sin(3 * p) * 0.25;
       const y = h / 2 + yNorm * amp;
       if (x === 0) scopeCtx.moveTo(x, y);
       else scopeCtx.lineTo(x, y);
@@ -515,16 +557,26 @@
     warn.textContent = t(high ? 'volumeHigh' : 'volumeSafe');
   }
 
+  function updateForkButtonsDOM() {
+    for (const btn of document.querySelectorAll('#forkGrid button[data-semitone]')) {
+      const semi = Number(btn.dataset.semitone);
+      const note = btn.dataset.note || '';
+      const hz = Math.round(state.refA4 * Math.pow(2, semi / 12) * 100) / 100;
+      btn.dataset.freq = String(hz);
+      btn.textContent = `${note} ${hz.toFixed(1)}`;
+    }
+  }
+
   function updatePrefsDOM() {
     el('prefDetent').checked = state.detent;
     el('prefWave').value = state.wave;
     el('prefForkStyle').value = state.forkStyle;
     el('prefRefA4').value = String(state.refA4);
+    updateForkButtonsDOM();
   }
 
   function updateEjectProgress(remainingSec) {
     const pct = Math.max(0, Math.min(1, 1 - remainingSec / EJECT_DURATION_SEC));
-    el('ejectBar').style.width = `${(pct * 100).toFixed(1)}%`;
     el('ejectRingArc').style.strokeDashoffset = (RING_CIRCUMFERENCE * (1 - pct)).toFixed(2);
     const s = Math.max(0, Math.ceil(remainingSec));
     el('ejectTimer').textContent = t('ejectLeft').replace('{s}', String(s));
@@ -559,7 +611,6 @@
       clearInterval(ejectTimerId);
       ejectTimerId = null;
     }
-    el('ejectBar').style.width = '0%';
     el('ejectRingArc').style.strokeDashoffset = String(RING_CIRCUMFERENCE);
     el('ejectTimer').textContent = `${EJECT_DURATION_SEC}s`;
   }
@@ -585,6 +636,7 @@
 
   async function startPlayback() {
     clearForkTimer();
+    stopEjectTimer();
     audioErrorKey = '';
     const effectivePan = state.mode === 'balance' ? state.pan : 0;
     const res = await ToneAudio.start({
@@ -658,6 +710,7 @@
     } else if (!dragging && Math.abs(wheelVelocity) > 0) {
       wheelVelocity = 0;
       saveState();
+      if (!playing) ToneAudio.scheduleIdleSuspend(300);
     }
 
     if (autoSweep && playing) {
@@ -693,21 +746,88 @@
     setFreq(normToFreq(clampedAngle / RAD_PER_FULL_SWEEP), { keepAngle: true, skipSave });
   }
 
-  // Flywheel pointer drag physics.
+  function isEjectLocked() {
+    return state.mode === 'eject';
+  }
+
+  // Direct frequency editing by clicking the frequency readout.
+  const freqValueEl = el('freqValue');
+  const freqInputEl = el('freqInput');
+  let editingFreq = false;
+
+  function openFreqEditor() {
+    if (editingFreq) return;
+    if (isEjectLocked()) {
+      showToast(t('ejectLocked'));
+      return;
+    }
+    editingFreq = true;
+    stopAutoSweep();
+    freqInputEl.value = formatFreq(state.freq);
+    freqValueEl.hidden = true;
+    freqInputEl.hidden = false;
+    freqInputEl.focus();
+    freqInputEl.select();
+  }
+
+  function closeFreqEditor(commit) {
+    if (!editingFreq) return;
+    editingFreq = false;
+    if (commit) {
+      const parsed = Number(freqInputEl.value);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        setFreq(parsed);
+      }
+    }
+    freqInputEl.hidden = true;
+    freqValueEl.hidden = false;
+  }
+
+  freqValueEl.addEventListener('click', () => openFreqEditor());
+  freqValueEl.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter' || ev.key === ' ') {
+      ev.preventDefault();
+      openFreqEditor();
+    }
+  });
+  freqInputEl.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      closeFreqEditor(true);
+      freqValueEl.focus();
+    } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      closeFreqEditor(false);
+      freqValueEl.focus();
+    }
+  });
+  freqInputEl.addEventListener('blur', () => closeFreqEditor(true));
+
+  // Flywheel pointer drag physics with center deadzone (< 16px) and standby detent unlock.
   const flywheel = el('flywheel');
-  function pointerAngle(ev) {
+  const CENTER_DEADZONE_PX = 16;
+
+  function pointerPolar(ev) {
     const rect = flywheel.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
-    return Math.atan2(ev.clientY - cy, ev.clientX - cx);
+    const dx = ev.clientX - cx;
+    const dy = ev.clientY - cy;
+    return { angle: Math.atan2(dy, dx), dist: Math.hypot(dx, dy) };
   }
 
   flywheel.addEventListener('pointerdown', ev => {
     if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+    if (isEjectLocked()) {
+      showToast(t('ejectLocked'));
+      return;
+    }
+    if (state.detent) ToneAudio.unlockForDetent();
     dragging = true;
     dragPointerId = ev.pointerId;
     wheelVelocity = 0;
-    lastPointerAngle = pointerAngle(ev);
+    const polar = pointerPolar(ev);
+    lastPointerAngle = polar.dist >= CENTER_DEADZONE_PX ? polar.angle : null;
     lastPointerTime = performance.now();
     flywheel.classList.add('is-dragging');
     try { flywheel.setPointerCapture(ev.pointerId); } catch {}
@@ -717,13 +837,19 @@
 
   flywheel.addEventListener('pointermove', ev => {
     if (!dragging || ev.pointerId !== dragPointerId) return;
-    const ang = pointerAngle(ev);
-    let delta = ang - lastPointerAngle;
+    const polar = pointerPolar(ev);
+    if (polar.dist < CENTER_DEADZONE_PX) return;
+    const now = performance.now();
+    if (lastPointerAngle === null) {
+      lastPointerAngle = polar.angle;
+      lastPointerTime = now;
+      return;
+    }
+    let delta = polar.angle - lastPointerAngle;
     if (delta > Math.PI) delta -= Math.PI * 2;
     if (delta < -Math.PI) delta += Math.PI * 2;
-    const now = performance.now();
     const dt = Math.max(0.008, (now - lastPointerTime) / 1000);
-    lastPointerAngle = ang;
+    lastPointerAngle = polar.angle;
     lastPointerTime = now;
 
     if (!prefersReducedMotion()) {
@@ -743,6 +869,7 @@
     } else {
       wheelVelocity = 0;
       saveState();
+      if (!playing) ToneAudio.scheduleIdleSuspend(300);
     }
   }
   flywheel.addEventListener('pointerup', endDrag);
@@ -750,6 +877,11 @@
 
   flywheel.addEventListener('wheel', ev => {
     ev.preventDefault();
+    if (isEjectLocked()) {
+      showToast(t('ejectLocked'));
+      return;
+    }
+    if (state.detent) ToneAudio.unlockForDetent();
     const delta = (-ev.deltaY * 0.0022);
     applyAngleChange(wheelAngle + delta, 0.45, false);
   }, { passive: false });
@@ -757,20 +889,24 @@
   flywheel.addEventListener('keydown', ev => {
     if (ev.key === 'ArrowRight' || ev.key === 'ArrowUp') {
       ev.preventDefault();
+      if (isEjectLocked()) { showToast(t('ejectLocked')); return; }
       setFreq(state.freq + stepForFreq(state.freq, ev.shiftKey));
     } else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowDown') {
       ev.preventDefault();
+      if (isEjectLocked()) { showToast(t('ejectLocked')); return; }
       setFreq(state.freq - stepForFreq(state.freq, ev.shiftKey));
     }
   });
 
   // Control bindings.
   el('fineDown').onclick = ev => {
+    if (isEjectLocked()) { showToast(t('ejectLocked')); return; }
     stopAutoSweep();
     setFreq(state.freq - stepForFreq(state.freq, ev.shiftKey));
     if (state.detent) ToneAudio.clickDetent(0.5);
   };
   el('fineUp').onclick = ev => {
+    if (isEjectLocked()) { showToast(t('ejectLocked')); return; }
     stopAutoSweep();
     setFreq(state.freq + stepForFreq(state.freq, ev.shiftKey));
     if (state.detent) ToneAudio.clickDetent(0.5);
@@ -872,15 +1008,17 @@
   el('prefForkStyle').onchange = () => { state.forkStyle = el('prefForkStyle').value; saveState(); };
   el('prefRefA4').onchange = () => {
     state.refA4 = Number(el('prefRefA4').value) || 440;
+    updateForkButtonsDOM();
     el('forkA440').setAttribute('aria-pressed', String(Math.abs(state.freq - 440) < 0.6));
     updateReadoutDOM();
     saveState();
   };
-  el('resetDefaults').onclick = () => {
+
+  function applyFullState(nextState) {
     stopPlayback();
-    state = { ...DEFAULT_STATE };
+    state = sanitizeState(nextState);
     ToneAudio.setVolume(state.volume / 100);
-    ToneAudio.setPan(0);
+    ToneAudio.setPan(state.mode === 'balance' ? state.pan : 0);
     ToneAudio.setWave(state.wave);
     wheelAngle = freqToNorm(state.freq) * RAD_PER_FULL_SWEEP;
     lastTickBucket = Math.floor(wheelAngle / (Math.PI / 18));
@@ -891,7 +1029,18 @@
     updateMeterDOM();
     updateModeDOM();
     saveState();
-    showToast(t('resetDone'));
+  }
+
+  el('resetDefaults').onclick = () => {
+    const prevSnapshot = { ...state };
+    applyFullState(DEFAULT_STATE);
+    showToast(t('resetDone'), {
+      durationMs: 4500,
+      onUndo: () => {
+        applyFullState(prevSnapshot);
+        showToast(t('resetUndone'));
+      }
+    });
   };
 
   // R053 Share button inside Help dialog top.
@@ -954,11 +1103,12 @@
       ev.preventDefault();
       if (!dialog.open) dialog.showModal();
     } else if (ev.key === ' ' && !dialog.open) {
-      if (tag === 'BUTTON' || tag === 'A') return;
+      if (tag === 'A' || (ev.target && ev.target.id === 'help') || ev.target === freqValueEl) return;
       ev.preventDefault();
       togglePlayback();
     } else if ((ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && !dialog.open && ev.target !== flywheel) {
       ev.preventDefault();
+      if (isEjectLocked()) { showToast(t('ejectLocked')); return; }
       const sign = ev.key === 'ArrowRight' ? 1 : -1;
       setFreq(state.freq + sign * stepForFreq(state.freq, ev.shiftKey));
     }
