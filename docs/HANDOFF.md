@@ -59,3 +59,7 @@ node tools/preview.mjs
 - 儲存庫：`https://github.com/peterkuo/tone-wheel`（`gh-throttle` `createRepository` 目前因全工作區 secondary rate limit 冷卻至 `2026-12-25T07:52:24.046Z` / 台灣時間 `15:52:24+08:00`，已排定冷卻解除後自動取得閘道並建倉推送）
 - 正式網址：`https://peterkuo.github.io/tone-wheel/`
 - 本機狀態：`main` 分支已完成 `v002 · Beta` 修繕與全套自動化驗收並推送至 `origin/main`（`https://github.com/peterkuo/tone-wheel`）。
+
+## Wave 3 回補（v003）
+- 2026-12-27：補齊全域 `[hidden] { display: none !important; }`（R105/R143），同步 `index.html` 頁首版號至 `v003 · Beta`、重建 `offline.html` 並封存 `history/v002.html`。
+- 驗收：`tools/verify.mjs` 19/19 PASS、`stability-lint` 0 error、`stability-smoke` 8/8 PASS。
